@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>岗位专属简历与提升计划 · Job Gap Agent</title>
+  <link rel="stylesheet" href="/assets/style.css">
+  <link rel="stylesheet" href="/assets/tailored-resume.css">
+  <script src="/assets/career-v1.js" defer></script>
+  <script src="/assets/tailored-resume.js" defer></script>
+  <script src="/assets/career-growth.js" defer></script>
+</head>
+<body>
+  <main class="tailor-page">
+    <nav aria-label="页面导航"><a href="/career">← 返回档案找岗</a><a href="/profile">个人职业档案</a></nav>
+    <header class="tailor-header">
+      <div><h1>岗位专属简历</h1><p id="tailor-job-title">查看各岗位保存的简历版本</p></div>
+      <a id="tailor-growth-link" href="#growth" hidden>查看提升计划</a>
+    </header>
+    <p id="tailor-status" role="status" aria-live="polite"></p>
+    <section id="tailor-library" class="panel" aria-label="简历版本"></section>
+    <div id="tailor-work" hidden>
+      <div class="tailor-layout">
+        <aside>
+          <section class="panel">
+            <h2>目标岗位</h2>
+            <p id="tailor-job-info" class="muted"></p>
+            <details><summary>岗位原文</summary><pre id="tailor-jd"></pre></details>
+            <div id="tailor-requirements"></div>
+            <button id="tailor-generate" type="button">从档案生成简历</button>
+          </section>
+          <section id="tailor-history" class="panel" hidden>
+            <h2>版本历史</h2>
+            <div id="tailor-versions"></div>
+          </section>
+          <section id="tailor-export" class="panel" hidden>
+            <h2>导出简历</h2>
+            <label for="tailor-format">文件格式</label>
+            <select id="tailor-format"><option value="pdf">PDF</option><option value="docx">DOCX</option></select>
+            <label for="tailor-mode">排版方式</label>
+            <select id="tailor-mode">
+              <option value="preserve">保留原版式</option><option value="standard">标准排版</option>
+            </select>
+            <div id="tailor-template-field">
+              <label for="tailor-template">上传原 DOCX 或带文字层的 PDF</label>
+              <input type="file" id="tailor-template" accept=".docx,.pdf">
+            </div>
+            <p id="tailor-export-note" class="muted">保真模式逐项校验，达到要求后才能下载。建议优先使用 Word 原稿。</p>
+            <button id="tailor-download" type="button">检查并导出</button>
+            <div id="tailor-quality"></div>
+          </section>
+        </aside>
+        <div>
+          <section id="tailor-empty" class="panel">
+            <h2>生成第一份定制简历</h2>
+            <p>系统会基于岗位原文挑选已确认的经历，生成可逐条审核的完整简历。</p>
+          </section>
+          <section id="tailor-compare" class="panel" hidden></section>
+          <section id="tailor-review" hidden>
+            <div class="panel">
+              <div class="tailor-review-header">
+                <div><h2>逐条审核</h2><p id="tailor-review-count" class="muted"></p></div>
+                <div class="actions">
+                  <button id="tailor-accept-all" type="button" class="secondary">采纳全部建议</button>
+                  <button id="tailor-save" type="button">保存审核</button>
+                </div>
+              </div>
+              <p id="tailor-contact" class="muted" hidden></p>
+              <details class="tailor-full"><summary>查看完整简历对比</summary>
+                <div class="tailor-panes">
+                  <div><h3>档案原文</h3><pre id="tailor-original"></pre></div>
+                  <div><h3>岗位定制稿</h3><pre id="tailor-preview"></pre></div>
+                </div>
+              </details>
+            </div>
+            <div id="tailor-sections"></div>
+          </section>
+        </div>
+      </div>
+      <section id="growth" class="panel growth-panel" aria-labelledby="growth-title">
+        <div class="tailor-review-header">
+          <div><h2 id="growth-title">求职竞争力与提升计划</h2><p id="growth-status" class="muted"></p></div>
+          <button id="growth-load" type="button" class="secondary">分析能力与项目缺口</button>
+        </div>
+        <div id="growth-results"></div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

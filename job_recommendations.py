@@ -1,8 +1,6 @@
 from concurrent.futures import ThreadPoolExecutor
-from urllib.parse import urlsplit
-
 from agent import Analysis, analyze, build_report
-from job_discovery import COMPANY_BY_HOST, discover_jobs
+from job_discovery import company_name, discover_jobs, job_source_metadata
 from report_features import CandidateProfile
 
 
@@ -32,17 +30,19 @@ def rank_jobs(jobs, draft: Analysis, resume: str, profile: CandidateProfile, att
         risk = RISK_ORDER[report['job_check']['risk']]
         score = report['match_percentage']
         stars = sum(score >= threshold for threshold in (0, 35, 55, 70, 85))
-        matched = [skill for skill in skills if skill.status == 'matched']
+        matched = [skill for skill in report['skills'] if skill['status'] == 'matched']
+        matched.sort(key=lambda skill: skill['skill_evidence']['status'] != 'demonstrated')
         missing = [skill.name for skill in skills if skill.priority == 'required' and skill.status != 'matched']
         pending = [item for item in report['eligibility'][0]['conditions'] if item['jd_evidence'] and item['status'] != '符合']
         label = ('可优先准备投递', '先确认公开条件', '存在明确条件冲突')[risk]
         if risk == 0 and score < 55:
             label = '公开条件已核对，技术差距较大'
         results.append({
-            'company': COMPANY_BY_HOST.get(urlsplit(job.url or '').hostname, ''),
+            'company': company_name(job.url),
             'label': label,
             'stars': 0 if risk == 2 else min(3, stars) if risk == 1 else stars,
-            'match_evidence': [{'skill': item.name, 'resume': item.resume_evidence, 'jd': item.jd_evidence}
+            'match_evidence': [{'skill': item['name'], 'resume': item['resume_evidence'], 'jd': item['jd_evidence'],
+                                'skill_evidence': item['skill_evidence']}
                                for item in matched[:2]],
             'missing': missing[:3],
             'pending': pending,
@@ -54,6 +54,10 @@ def rank_jobs(jobs, draft: Analysis, resume: str, profile: CandidateProfile, att
 def recommend_jobs(source, request, resume: str, profile: CandidateProfile) -> dict:
     limit = 10
     direction, jobs, notices = discover_jobs(source, resume, limit=limit + 3)
+    official_jobs = [job for job in jobs if job_source_metadata(job)['source_type'] == 'official']
+    if len(official_jobs) != len(jobs):
+        notices.append('部分岗位未能确认招聘官网来源，已跳过。')
+    jobs = official_jobs
     if not jobs:
         return {'direction': direction, 'results': [], 'notices': notices}
 
@@ -61,7 +65,9 @@ def recommend_jobs(source, request, resume: str, profile: CandidateProfile) -> d
         try:
             draft, attempts = analyze(batch, resume, request)
             return rank_jobs(batch, draft, resume, profile, attempts), []
-        except (ValueError, RuntimeError) as error:
+        except RuntimeError as error:
+            return [], [f'岗位分析服务调用失败，未拆分重试：{error}']
+        except ValueError as error:
             if len(batch) == 1:
                 return [], [f'{batch[0].title} 未完成证据校验：{error}']
             cards = []

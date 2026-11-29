@@ -5,7 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>投递前体检</title>
   <link rel="stylesheet" href="/assets/style.css">
+  <script src="/assets/career-v1.js" defer></script>
   <script src="/assets/app.js" defer></script>
+  <script src="/assets/resume-review.js" defer></script>
 </head>
 <body>
   <main>
@@ -14,8 +16,14 @@
         <h1>投递前体检</h1>
         <p>按简历推荐岗位，或检查一个具体岗位并生成定制简历。</p>
       </div>
-      <button type="button" id="demo" class="secondary">试用离线样例</button>
+      <div class="actions">
+        <a href="/career">从档案找岗位</a>
+        <a href="/companies">企业目录</a>
+        <a href="/profile">个人职业档案</a>
+        <button type="button" id="demo" class="secondary">试用离线样例</button>
+      </div>
     </header>
+    <section id="career-welcome" class="panel" hidden></section>
     <form id="analysis">
       <div class="inputs">
         <section class="panel">
@@ -25,6 +33,7 @@
             <input type="url" id="url" maxlength="2048" placeholder="https://…">
             <button type="button" id="fetch" class="secondary">读取 JD</button>
           </div>
+          <a id="job-read-link" target="_blank" rel="noopener noreferrer" hidden>打开原始招聘链接</a>
           <label for="title">岗位名称</label>
           <input type="text" id="title" maxlength="160" placeholder="例如 AI Agent 应用研发实习">
           <label for="jd">岗位正文</label>
@@ -76,6 +85,7 @@
       <div class="panel">
         <h2 id="report-title" tabindex="-1"></h2>
         <p id="summary"></p>
+        <p id="source-status" class="muted" hidden></p>
         <p id="official-entry" hidden><a id="official-link" target="_blank" rel="noopener noreferrer">打开岗位来源</a></p>
         <div id="conditions"></div>
         <details><summary>查看技能依据与补强项目</summary><div id="skills"></div><div id="gaps"></div></details>
@@ -100,7 +110,7 @@
             <pre id="original"></pre>
           </section>
           <section aria-labelledby="draft-label">
-            <h3 id="draft-label">定制版 <span class="muted">标红处已修改</span></h3>
+            <h3 id="draft-label">定制版 <span id="draft-key" class="muted">标红处已修改</span></h3>
             <pre id="draft"></pre>
           </section>
         </div>

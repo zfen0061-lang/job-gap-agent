@@ -2,6 +2,29 @@
 
 const field = (id) => document.getElementById(id);
 let sourceUrl = null;
+let sourceReceipt = null;
+let activeReport = 0;
+const evidenceLabels = {
+  demonstrated: "项目或工作实践", declared: "技能自述 · 实践待确认",
+  related: "相关经历 · 技能待确认", absent: "未找到相关证据",
+};
+const conditionOrder = ["不符合", "待确认", "符合"];
+const conditionReasons = {
+  candidate_unknown: "候选人资料待补充",
+  availability_lower_bound: "仅知道最短可实习时长，实际是否满足待确认",
+  jd_unavailable: "JD 未披露明确条件，或没有足够原文可核对",
+};
+const sourceLabels = {
+  official: "招聘官网来源",
+  public_page: "公开页面抓取",
+  user_provided: "用户提供的岗位正文",
+  user_edited: "抓取后由用户编辑",
+  snapshot: "已保存的岗位快照",
+};
+const sourceLinks = {
+  official: "打开官网岗位", public_page: "打开公开岗位页", user_provided: "打开用户提供的链接",
+  user_edited: "打开原岗位链接", snapshot: "打开快照来源",
+};
 
 function element(tag, text, style) {
   const node = document.createElement(tag);
@@ -15,7 +38,7 @@ function status(message, error = false, target = "status") {
   field(target).classList.toggle("danger", error);
 }
 
-async function api(path, body) {
+async function api(path, body, onResponse) {
   const options = body instanceof FormData
     ? { method: "POST", body }
     : body ? {
@@ -28,7 +51,12 @@ async function api(path, body) {
     throw new Error("网页请求未完成，请检查本地服务后再试。");
   }
   const data = await response.json();
-  if (!response.ok) throw new Error(data.error || "网页请求未完成，可以重试。");
+  if (!response.ok) {
+    const error = new Error(data.error || "网页请求未完成，可以重试。");
+    error.sourceUrl = data.url;
+    throw error;
+  }
+  if (onResponse) onResponse(response);
   return data;
 }
 
@@ -56,6 +84,31 @@ function showItems(id, items, render, emptyMessage) {
   }
 }
 
+function orderedConditions(items) {
+  return [...items].sort((a, b) => conditionOrder.indexOf(a.status) - conditionOrder.indexOf(b.status));
+}
+
+function conditionStatusClass(status) {
+  return { "不符合": "danger", "待确认": "pending", "符合": "met" }[status];
+}
+
+function showCondition(row, item) {
+  row.append(element("h3", item.label + " · " + item.status, conditionStatusClass(item.status)));
+  if (item.jd_evidence) {
+    row.append(element("p", "岗位要求 " + item.required + " · 我的资料 " + (item.candidate || "资料待补充")));
+    row.append(element("p", "JD 原文「" + item.jd_evidence + "」", "muted"));
+  }
+  const reason = conditionReasons[item.reason];
+  if (reason) row.append(element("p", reason, "muted"));
+}
+
+function sourceLabel(source) {
+  if (source.source_type === "official" && ["search", "official-search"].includes(source.retrieval)) {
+    return "招聘官网来源 · 搜索返回的岗位正文，在招状态以官网为准";
+  }
+  return sourceLabels[source.source_type];
+}
+
 function renderReport(report, resume) {
   field("report-title").textContent = report.target;
   field("summary").textContent = [
@@ -63,23 +116,28 @@ function renderReport(report, resume) {
     "技术证据覆盖率 " + report.match_percentage + "%",
     report.mode,
   ].join(" · ");
-  const official = report.sources[0].url;
-  field("official-entry").hidden = !official;
-  if (official) field("official-link").href = official;
+  const source = report.sources[0];
+  const sourceNote = sourceLabel(source);
+  field("source-status").hidden = !sourceNote;
+  field("source-status").textContent = sourceNote || "";
+  field("official-entry").hidden = !source.url;
+  field("official-link").textContent = sourceLinks[source.source_type] || "打开岗位来源";
+  if (source.url) field("official-link").href = source.url;
   else field("official-link").removeAttribute("href");
-  const conditions = report.eligibility[0].conditions.filter((item) => item.jd_evidence);
-  showItems("conditions", conditions, (row, item) => {
-    const candidate = item.candidate || "资料待补充";
-    row.append(element("h3", item.label + " · " + item.status, item.status === "不符合" ? "danger" : null));
-    row.append(element("p", "岗位要求 " + item.required + " · 我的资料 " + candidate));
-    row.append(element("p", "JD 原文「" + item.jd_evidence + "」", "muted"));
-  }, "没有可从 JD 原文核对的明确硬条件。");
+  const conditions = orderedConditions(report.eligibility[0].conditions);
+  showItems("conditions", conditions, showCondition, "没有可从 JD 原文核对的明确硬条件。");
 
   const skillStatus = { matched: "证据覆盖", partial: "证据部分覆盖", missing: "简历未体现" };
   showItems("skills", report.skills, (row, item) => {
     row.append(element("h3", item.name + " · " + skillStatus[item.status]));
     row.append(element("p", "JD 原文「" + item.jd_evidence + "」"));
     if (item.resume_evidence) row.append(element("p", "简历依据「" + item.resume_evidence + "」", "muted"));
+    if (item.skill_evidence) {
+      row.append(element("p", "证据类型 " + evidenceLabels[item.skill_evidence.status], "muted"));
+      if (!item.resume_evidence && item.skill_evidence.quote) {
+        row.append(element("p", "简历相关原文「" + item.skill_evidence.quote + "」", "muted"));
+      }
+    }
   });
   showItems("gaps", report.gap_analysis.filter((item) => item.suggestion), (row, item) => {
     row.append(element("h3", "补强 " + item.skill));
@@ -92,6 +150,19 @@ function renderReport(report, resume) {
     row.append(element("p", "JD 原文「" + item.jd_evidence + "」", "muted"));
   }, "暂无能从所引 JD 片段核实的用词。");
 
+  const reportNumber = ++activeReport;
+  if (report.review_context) {
+    setupTargetedReview(report, resume, () => activeReport === reportNumber);
+  } else {
+    setupLegacyReview(report, resume);
+  }
+  field("results").hidden = false;
+  field("report-title").focus();
+}
+
+function setupLegacyReview(report, resume) {
+  field("expand-review").textContent = "按职责、做法与结果改写更多";
+  field("draft-key").textContent = "标红处已修改";
   const original = resume.split(/\r\n|\r|\n/);
   field("original").textContent = original.join("\n");
   const suggestions = report.resume_suggestions.filter((item) => (
@@ -168,8 +239,6 @@ function renderReport(report, resume) {
     field("rewrites").prepend(element("p", "已检查 " + data.considered + " 段，" +
       data.edits.length + " 条扩展建议可审核。修改建议属于草稿，请逐条确认。", "muted"));
   }, "review-status");
-  field("results").hidden = false;
-  field("report-title").focus();
 }
 
 function profileData() {
@@ -191,27 +260,45 @@ function renderRecommendations(data, resume) {
     " 条可继续了解 · 星级仅用于本次投递排序。";
   function renderRow(row, item) {
     const report = item.report;
+    const source = report.sources[0];
     row.append(element("h3", (item.company ? item.company + " · " : "") + report.target));
     row.append(element("p", "★".repeat(item.stars) + "☆".repeat(5 - item.stars) +
       " · " + item.label + " · 技术证据覆盖率 " + report.match_percentage + "%", "rank-stars"));
     for (const reason of item.match_evidence) {
-      row.append(element("p", "匹配依据 " + reason.skill + " · 简历「" + reason.resume + "」", "muted"));
+      const type = reason.skill_evidence && evidenceLabels[reason.skill_evidence.status];
+      row.append(element("p", "匹配依据 " + reason.skill + (type ? " · " + type : "") +
+        " · 简历「" + reason.resume + "」", "muted"));
+      if (reason.jd) row.append(element("p", "JD 原文「" + reason.jd + "」", "muted"));
     }
-    for (const condition of item.pending) {
-      row.append(element("p", condition.label + " · " + condition.status + " · " + condition.required, "muted"));
+    const conditions = orderedConditions(report.eligibility[0].conditions);
+    const summary = element("ul", "", "condition-tags");
+    summary.setAttribute("aria-label", "岗位硬条件概览");
+    for (const item of conditions) {
+      summary.append(element("li", item.label + " · " + item.status, conditionStatusClass(item.status)));
     }
+    const details = element("details", "", "condition-details");
+    details.append(element("summary", "查看硬条件原文"));
+    for (const item of conditions) {
+      const condition = element("div", "", "item");
+      showCondition(condition, item);
+      details.append(condition);
+    }
+    row.append(summary, details);
     if (item.missing.length) row.append(element("p", "值得补充证据 " + item.missing.join("、")));
     const detail = element("button", "打开体检和改写", "secondary");
     detail.type = "button";
     detail.addEventListener("click", () => renderReport(report, resume));
     row.append(detail);
-    if (report.sources[0].url) {
-      const official = element("a", " 官网岗位");
-      official.href = report.sources[0].url;
-      official.target = "_blank";
-      official.rel = "noopener noreferrer";
-      row.append(official);
+    if (source.url) {
+      const link = element("a", sourceLinks[source.source_type] || "打开岗位来源");
+      link.href = source.url;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.className = "job-source-link";
+      row.append(link);
     }
+    const sourceNote = sourceLabel(source);
+    if (sourceNote) row.append(element("p", sourceNote, "muted"));
   }
   showItems("recommendation-list", recommended, renderRow, "本次暂无可以继续考虑的岗位。可用手工粘贴 JD 体检。");
   showItems("excluded-list", excluded, renderRow);
@@ -229,12 +316,30 @@ field("recommend").addEventListener("click", () => run(field("recommend"), "正�
   renderRecommendations(data, resume);
 }));
 
-field("url").addEventListener("input", () => { sourceUrl = null; });
+field("url").addEventListener("input", () => {
+  sourceUrl = null;
+  sourceReceipt = null;
+  field("job-read-link").hidden = true;
+});
 field("fetch").addEventListener("click", () => run(field("fetch"), "正在读取岗位正文…", async () => {
   const url = field("url").value.trim();
   if (!url) throw new Error("请填写岗位链接，也可以直接粘贴岗位正文。");
-  const job = await api("job", { url });
+  const openLink = field("job-read-link");
+  openLink.hidden = true;
+  let receipt;
+  let job;
+  try {
+    job = await api("job", { url }, (response) => { receipt = response.headers.get("X-Job-Source-Receipt"); });
+  } catch (error) {
+    if (field("url").value.trim() === url && /^https:\/\//i.test(error.sourceUrl || "")) {
+      openLink.href = error.sourceUrl;
+      openLink.hidden = false;
+    }
+    throw error;
+  }
+  if (field("url").value.trim() !== url) return;
   sourceUrl = job.url;
+  sourceReceipt = receipt || null;
   field("title").value = job.title;
   field("jd").value = job.text;
   field("jd").focus();
@@ -260,6 +365,7 @@ field("analysis").addEventListener("submit", (event) => {
       jd: field("jd").value.trim(),
       resume,
       source_url: sourceUrl || field("url").value.trim() || null,
+      ...(sourceReceipt ? { source_receipt: sourceReceipt } : {}),
       profile: profileData(),
     });
     renderReport(report.report, resume);
@@ -269,6 +375,7 @@ field("analysis").addEventListener("submit", (event) => {
 field("demo").addEventListener("click", () => run(field("demo"), "正在加载样例…", async () => {
   const data = await api("demo");
   sourceUrl = null;
+  sourceReceipt = null;
   field("url").value = "";
   field("file").value = "";
   field("title").value = data.report.target;

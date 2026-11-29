@@ -2,17 +2,21 @@ import argparse
 import json
 import os
 import re
+import sqlite3
 import sys
 from collections import Counter, defaultdict
+from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import BinaryIO, Callable, Literal, TypeVar
+from uuid import uuid4
 
 from pydantic import Field, ValidationError
 
-from jd_sources import BASE_URL, SNAPSHOT_DATE, DeepSeekJobSource, Job, load_jobs
-from job_discovery import fetch_public_job
+from jd_sources import BASE_URL, DeepSeekJobSource, Job
+from job_discovery import job_source_metadata
 from report_features import CandidateProfile, HardRequirement, ResumeEdit, StrictModel, eligibility_report, keyword_check, read_profile, resume_suggestions, resume_text_changed, validate_named_skill_evidence, validate_requirement
+from skill_evidence import assess_skill_evidence, validate_skill_claim
 from storage import save_analysis
 
 
@@ -26,6 +30,7 @@ my_resume = '熟练 Python，做过异常降级和自动化脚本，了解 API �
 DEMO_REVISED = '熟练 Python；做过异常降级和自动化脚本。了解 API 调用。'
 DEMO_PROFILE = CandidateProfile(degree='bachelor', graduation_year=2028, cities=['深圳'], days_per_week=5, months=3)
 ResponseModel = TypeVar('ResponseModel', bound=StrictModel)
+MODEL_CALL_LIMIT = 3
 
 
 class ResumeCitation(StrictModel):
@@ -164,6 +169,7 @@ def validate_evidence(draft: Analysis, jobs: list[Job], resume: str, fragments: 
             gaps.add(item[1])
         resolve_resume_quote(skill, resume_body, resume_fragments)
         validate_named_skill_evidence(skill.name, skill.resume_evidence)
+        validate_skill_claim(skill.name, skill.jd_evidence, resume, skill.resume_evidence, skill.status)
     for job_id in bodies:
         if not 1 <= sum(key[0] == job_id for key in names) <= 7:
             raise ValueError(f'每个 JD 需要 1–7 条技能，检查 JD {job_id}。')
@@ -188,7 +194,8 @@ def validate_evidence(draft: Analysis, jobs: list[Job], resume: str, fragments: 
         choices = fragments[requirement.job_id - 1]
         if requirement.jd_evidence_id > len(choices):
             raise ValueError(f'JD {requirement.job_id} 的硬条件引用编号无效。')
-        validate_requirement(requirement, choices[requirement.jd_evidence_id - 1])
+        validate_requirement(requirement, choices[requirement.jd_evidence_id - 1],
+                             jd_text=jobs[requirement.job_id - 1].text)
         conditions.add(identity)
     supported = {(skill.job_id, name_key(skill.name)): skill.name for skill in draft.skills if skill.resume_evidence}
     edits = set()
@@ -215,9 +222,12 @@ def resolve_resume_quote(citation: ResumeCitation, resume_body: str, fragments: 
         raise ValueError('matched 和 partial 必须提供能在简历原文中找到的 resume_evidence。')
 
 
-def analyze(jobs: list[Job], resume: str, request: Callable) -> tuple[Analysis, int]:
+def prepare_analysis(
+    jobs: list[Job], resume: str, *, resume_fragments: list[str] | None = None,
+) -> tuple[dict, Callable[[Analysis], None]]:
     fragments = [evidence_fragments(job.text) for job in jobs]
-    resume_fragments = evidence_fragments(resume)
+    if resume_fragments is None:
+        resume_fragments = evidence_fragments(resume)
     data = {
         'jd_text': [
             {'job_id': i, 'title': job.title, 'evidence_fragments': dict(enumerate(chunks, 1))}
@@ -225,28 +235,58 @@ def analyze(jobs: list[Job], resume: str, request: Callable) -> tuple[Analysis, 
         ],
         'my_resume': dict(enumerate(resume_fragments, 1)),
     }
-    return request_validated(Analysis, SYSTEM_PROMPT, data, request,
-                             lambda draft: validate_evidence(draft, jobs, resume, fragments, resume_fragments))
+    return data, lambda draft: validate_evidence(draft, jobs, resume, fragments, resume_fragments)
 
 
-def request_validated(schema: type[ResponseModel], prompt: str, data: dict, request: Callable, validate: Callable) -> tuple[ResponseModel, int]:
-    messages = [
+def analyze(jobs: list[Job], resume: str, request: Callable) -> tuple[Analysis, int]:
+    data, validate = prepare_analysis(jobs, resume)
+    return request_validated(Analysis, SYSTEM_PROMPT, data, request, validate)
+
+
+@dataclass(frozen=True)
+class RejectedOutput:
+    reason: str
+
+
+def analysis_messages(schema: type[StrictModel], prompt: str, data: dict) -> list[dict]:
+    return [
         {'role': 'system', 'content': prompt + '\nJSON Schema:\n' + json.dumps(schema.model_json_schema(), ensure_ascii=False)},
         {'role': 'user', 'content': json.dumps(data, ensure_ascii=False)},
     ]
-    for attempt in range(1, 4):
+
+
+def correction_message(attempt: int, reason: str) -> dict:
+    return {'role': 'user', 'content': f'第 {attempt} 次输出未通过校验。错误：{reason}。请修正并重新生成完整 JSON。'}
+
+
+def validation_error_reason(error: ValidationError) -> str:
+    reasons = error.errors(include_input=False, include_url=False, include_context=False)
+    return '；'.join(f'{item["loc"]}: {item["msg"]}' for item in reasons[:8])
+
+
+def parse_model_output(schema: type[ResponseModel], raw: str | RejectedOutput | None) -> ResponseModel:
+    if isinstance(raw, RejectedOutput):
+        raise ValueError(raw.reason)
+    try:
+        return schema.model_validate_json(raw or '')
+    except ValidationError as error:
+        raise ValueError(validation_error_reason(error)) from None
+
+
+def request_validated(schema: type[ResponseModel], prompt: str, data: dict, request: Callable, validate: Callable) -> tuple[ResponseModel, int]:
+    messages = analysis_messages(schema, prompt, data)
+    for attempt in range(1, MODEL_CALL_LIMIT + 1):
         raw = request(messages)
         try:
-            draft = schema.model_validate_json(raw or '')
+            draft = parse_model_output(schema, raw)
             validate(draft)
             return draft, attempt
         except ValidationError as error:
-            reasons = error.errors(include_input=False, include_url=False, include_context=False)
-            reason = '；'.join(f'{item["loc"]}: {item["msg"]}' for item in reasons[:8])
+            reason = validation_error_reason(error)
         except ValueError as error:
             reason = str(error)
-        messages.append({'role': 'user', 'content': f'第 {attempt} 次输出未通过校验。错误：{reason}。请修正并重新生成完整 JSON。'})
-    raise ValueError(f'3 次输出都未通过校验。最后错误：{reason}')
+        messages.append(correction_message(attempt, reason))
+    raise ValueError(f'{MODEL_CALL_LIMIT} 次输出都未通过校验。最后错误：{reason}')
 
 
 def model_request(api_key: str, model: str) -> Callable:
@@ -335,7 +375,10 @@ def compare_resumes(draft: Analysis, original: str, revised: str, request: Calla
                 raise ValueError('新版简历必须评估全部固定评分项，每个 skill_id 恰好一条。')
             for item in result.assessments:
                 resolve_resume_quote(item, resume_body, fragments)
-                validate_named_skill_evidence(rubric[item.skill_id - 1]['name'], item.resume_evidence)
+                criterion = rubric[item.skill_id - 1]
+                validate_named_skill_evidence(criterion['name'], item.resume_evidence)
+                validate_skill_claim(criterion['name'], criterion['requirement'] or '', revised,
+                                     item.resume_evidence, item.status)
 
         data = {'rubric': rubric, 'revised_resume': dict(enumerate(fragments, 1))}
         result, attempts = request_validated(Comparison, COMPARISON_PROMPT, data, request, validate)
@@ -358,10 +401,7 @@ def compare_resumes(draft: Analysis, original: str, revised: str, request: Calla
     }
 
 
-def build_report(draft: Analysis, jobs: list[Job], target: str, mode: str, attempts: int, notices: list[str],
-                 *, resume: str = '', profile: CandidateProfile | None = None, comparison: dict | None = None,
-                 single_job: bool = False) -> dict:
-    score, scores = score_skills(draft.skills)
+def summarize_skill_gaps(draft: Analysis) -> list[dict]:
     per_skill = defaultdict(list)
     for skill in draft.skills:
         per_skill[name_key(skill.name)].append(skill)
@@ -378,6 +418,14 @@ def build_report(draft: Analysis, jobs: list[Job], target: str, mode: str, attem
                 'suggestion': suggestions.get(name),
             })
     gaps.sort(key=lambda gap: (-gap['required_gap_count'], -gap['jd_count'], gap['skill'].casefold()))
+    return gaps
+
+
+def build_report(draft: Analysis, jobs: list[Job], target: str, mode: str, attempts: int, notices: list[str],
+                 *, resume: str = '', profile: CandidateProfile | None = None, comparison: dict | None = None,
+                 single_job: bool = False, prepared_gaps: list[dict] | None = None,
+                 prepared_rewrites: list[dict] | None = None) -> dict:
+    score, scores = score_skills(draft.skills)
     salaries = {item.job_id: item.amount for item in draft.salary}
     report = {
         'target': target, 'mode': mode, 'generated_at': datetime.now(timezone.utc).isoformat(timespec='seconds'),
@@ -385,13 +433,20 @@ def build_report(draft: Analysis, jobs: list[Job], target: str, mode: str, attem
         'match_percentage': score,
         'score_meaning': '技术要求证据覆盖率。必需权重 2，加分权重 1，部分覆盖计半分，各 JD 等权。',
         'salary': [item.model_dump() for item in sorted(draft.salary, key=lambda item: item.job_id)],
-        'skills': [item.model_dump() for item in sorted(draft.skills, key=lambda item: item.job_id)],
-        'gap_analysis': gaps,
-        'resume_suggestions': resume_suggestions(resume, jobs, draft.skills, draft.resume_edits),
+        'skills': [
+            {**item.model_dump(), 'skill_evidence': assess_skill_evidence(
+                item.name, resume or item.resume_evidence or '', item.resume_evidence,
+            ).report()}
+            for item in sorted(draft.skills, key=lambda item: item.job_id)
+        ],
+        'gap_analysis': summarize_skill_gaps(draft) if prepared_gaps is None else prepared_gaps,
+        'resume_suggestions': (resume_suggestions(resume, jobs, draft.skills, draft.resume_edits)
+                               if prepared_rewrites is None else prepared_rewrites),
         'eligibility': eligibility_report(jobs, draft.requirements, [evidence_fragments(job.text) for job in jobs], profile),
         'comparison': comparison,
         'sources': [
-            {'job_id': i, 'title': job.title, 'url': job.url, 'salary': salaries[i], 'match_percentage': round(scores[i], 1)}
+            {'job_id': i, 'title': job.title, 'url': job.url, 'salary': salaries[i],
+             'match_percentage': round(scores[i], 1), **job_source_metadata(job)}
             for i, job in enumerate(jobs, 1)
         ],
     }
@@ -511,7 +566,7 @@ def markdown_report(report: dict) -> str:
     return '\n'.join(lines) + '\n'
 
 
-def read_resume_pdf(source: Path | BinaryIO) -> str:
+def read_resume_pdf(source: Path | BinaryIO, *, max_pages: int | None = None) -> str:
     from pypdf import PdfReader
     from pypdf.errors import PdfReadError
 
@@ -519,6 +574,8 @@ def read_resume_pdf(source: Path | BinaryIO) -> str:
         reader = PdfReader(source)
         if reader.is_encrypted:
             raise ValueError('请提供可直接读取的 PDF 或 UTF-8 TXT。')
+        if max_pages is not None and len(reader.pages) > max_pages:
+            raise ValueError(f'PDF 简历不能超过 {max_pages} 页。')
         text = '\n'.join(page.extract_text() or '' for page in reader.pages).strip()
     except PdfReadError:
         raise ValueError('PDF 无法解析。请提供可直接读取的 PDF 或 UTF-8 TXT。') from None
@@ -531,6 +588,18 @@ def read_resume(path: Path) -> str:
     if path.suffix.casefold() == '.pdf':
         return read_resume_pdf(path)
     return path.read_text(encoding='utf-8-sig').strip()
+
+
+def write_jd_snapshot(directory: Path, jobs: list[Job]) -> None:
+    directory.mkdir(parents=True, exist_ok=True)
+    snapshot = [{'title': job.title, 'text': job.text, 'url': job.url} for job in jobs]
+    (directory / 'jd_snapshot.json').write_text(json.dumps(snapshot, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+
+
+def write_report_files(directory: Path, report: dict) -> None:
+    directory.mkdir(parents=True, exist_ok=True)
+    (directory / 'report.json').write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+    (directory / 'report.md').write_text(markdown_report(report), encoding='utf-8')
 
 
 def main() -> int:
@@ -547,8 +616,14 @@ def main() -> int:
     parser.add_argument('--limit', type=int, choices=range(1, 11), default=10, metavar='1–10')
     parser.add_argument('--out-dir', type=Path, default=Path('reports'))
     parser.add_argument('--db', type=Path, help='SQLite 文件，默认保存到输出目录的 career_analysis.sqlite3')
+    parser.add_argument('--thread-id', help='为三种岗位输入模式在本机保留独立工作流检查点')
+    parser.add_argument('--checkpoint-db', type=Path, help='独立检查点 SQLite，默认放在输出目录')
+    parser.add_argument('--resume-workflow', action='store_true', help='以相同参数恢复指定 thread_id 的工作流')
     args = parser.parse_args()
     single_job = args.job_url is not None or args.jd_file is not None
+    graph_mode = next((name for name, value in (
+        ('target', args.target), ('job-url', args.job_url), ('jobs-file', args.jobs_file),
+    ) if value is not None), None)
     if args.offline and (args.resume or args.compare_resume or args.profile):
         parser.error('离线演示固定使用模拟简历和候选人资料。分析自定义文件时请去掉 --offline。')
     if args.compare_resume and not args.resume:
@@ -557,6 +632,10 @@ def main() -> int:
         parser.error('单岗位体检请用 --resume 指定简历。')
     if args.target is not None and not 1 <= len(args.target.strip()) <= 50:
         parser.error('目标岗位需为 1–50 个字符。')
+    if args.thread_id is not None and not graph_mode:
+        parser.error('--thread-id 仅用于 --target、--job-url 或 --jobs-file。')
+    if (args.checkpoint_db or args.resume_workflow) and args.thread_id is None:
+        parser.error('--checkpoint-db 和 --resume-workflow 需要 --thread-id。')
     record_id = None
     try:
         api_key = '' if args.offline else read_api_key()
@@ -569,64 +648,74 @@ def main() -> int:
         if revised is not None and (not revised or len(revised) > 16000):
             raise ValueError('新版简历技能描述需为 1–16000 个字符。')
         profile = read_profile(args.profile) if args.profile else (DEMO_PROFILE if args.offline else None)
-        notices = []
+        notices = [] if args.resume else ['本次分析使用内置模拟简历。']
         target = args.target.strip() if args.target else 'AI Agent 应用开发实习'
-        if args.job_url is not None:
-            job = fetch_public_job(DeepSeekJobSource(api_key), args.job_url)
-            jobs, target, source_mode = [job], job.title, '读取单岗详情链接'
-        elif args.jd_file is not None:
-            body = args.jd_file.read_text(encoding='utf-8-sig').strip()
-            if not 1 <= len(body) <= 16000:
-                raise ValueError('岗位正文需为 1–16000 个字符。')
-            jobs, target, source_mode = [Job(args.jd_file.stem, body)], args.jd_file.stem, '用户提供单岗 JD 正文'
-        elif args.target:
-            jobs, notices = DeepSeekJobSource(api_key).search(target, args.limit)
-            source_mode = '在线检索企业招聘官网'
-        elif args.jobs_file:
-            jobs = load_jobs(args.jobs_file, args.limit)
-            source_mode = '导入 JD 文本'
-            bundled = Path(__file__).with_name('sample_jobs.json').resolve()
-            if args.jobs_file.resolve() == bundled:
-                notices.append(f'样本为 {SNAPSHOT_DATE} 收集整理的百度官网岗位摘要，岗位状态可在官网复查。')
-            if len(jobs) < args.limit:
-                notices.append(f'期望 {args.limit} 条，实际纳入 {len(jobs)} 条。')
-        else:
-            jobs = [Job('AI Agent 应用开发实习生（模拟）', jd_text)]
-            source_mode = '模拟 JD 与模拟模型响应' if args.offline else '模拟 JD'
-        if not jobs:
-            raise ValueError('没有可用 JD。可调整岗位关键词或用 --jobs-file 提供已收集的岗位。')
-        if args.target or args.job_url is not None:
-            args.out_dir.mkdir(parents=True, exist_ok=True)
-            snapshot = [{'title': job.title, 'text': job.text, 'url': job.url} for job in jobs]
-            (args.out_dir / 'jd_snapshot.json').write_text(json.dumps(snapshot, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
-        if not args.resume:
-            notices.append('本次分析使用内置模拟简历。')
-        request = offline_request() if args.offline else model_request(api_key, os.getenv('DEEPSEEK_MODEL', 'deepseek-flash'))
-        draft, attempts = analyze(jobs, resume, request)
-        comparison = None
-        if revised is not None:
-            compare_request = request
-            if args.offline:
-                sample = {'assessments': [
-                    {'skill_id': i, 'status': skill.status, 'resume_evidence': skill.resume_evidence}
-                    for i, skill in enumerate(draft.skills, 1)
-                ]}
-                compare_request = lambda _: json.dumps(sample, ensure_ascii=False)
-            comparison = compare_resumes(draft, resume, revised, compare_request)
-        report = build_report(draft, jobs, target, source_mode, attempts, notices, resume=resume, profile=profile,
-                              comparison=comparison, single_job=single_job)
         database = args.db or args.out_dir / 'career_analysis.sqlite3'
-        record_id = save_analysis(database, report)
-        args.out_dir.mkdir(parents=True, exist_ok=True)
-        (args.out_dir / 'report.json').write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
-        (args.out_dir / 'report.md').write_text(markdown_report(report), encoding='utf-8')
-        print(f'完成：{len(jobs)} 条 JD，技术要求证据覆盖率 {report["match_percentage"]}%。报告：{args.out_dir.resolve()}')
+        model = os.getenv('DEEPSEEK_MODEL', 'deepseek-flash')
+        if graph_mode:
+            from app.agent.graph import open_workflow
+            from app.agent.state import JobGapInput
+
+            checkpoint = (args.checkpoint_db or args.out_dir / 'job_gap_checkpoints.sqlite3') if args.thread_id is not None else None
+            thread_id = args.thread_id if args.thread_id is not None else uuid4().hex
+            inputs = JobGapInput(
+                mode=graph_mode, resume_text=resume, target=target, output_path=args.out_dir,
+                business_db=database, candidate_profile=profile, job_url=args.job_url,
+                jobs_file=args.jobs_file, revised_resume=revised, limit=args.limit, notices=tuple(notices),
+                model_name=model,
+            )
+            with open_workflow(checkpoint, business_db=database) as workflow:
+                state = workflow.run(
+                    inputs, DeepSeekJobSource(api_key), model_request(api_key, model),
+                    thread_id=thread_id, resume=args.resume_workflow, secrets=(api_key,),
+                    on_jobs=(lambda jobs: write_jd_snapshot(args.out_dir, jobs))
+                    if graph_mode in ('target', 'job-url') else None,
+                )
+                if state['task_status'] != 'completed':
+                    raise ValueError(state.get('error_message') or '工作流尚未完成。')
+                report = state['report']
+                record_id = workflow.journal.once(thread_id, 'business-save', lambda: save_analysis(database, report))
+                workflow.journal.once(thread_id, 'report-files', lambda: write_report_files(args.out_dir, report))
+        else:
+            if args.jd_file is not None:
+                body = args.jd_file.read_text(encoding='utf-8-sig').strip()
+                if not 1 <= len(body) <= 16000:
+                    raise ValueError('岗位正文需为 1–16000 个字符。')
+                jobs, target, source_mode = [Job(args.jd_file.stem, body)], args.jd_file.stem, '用户提供单岗 JD 正文'
+            else:
+                jobs = [Job('AI Agent 应用开发实习生（模拟）', jd_text)]
+                source_mode = '模拟 JD 与模拟模型响应' if args.offline else '模拟 JD'
+            request = offline_request() if args.offline else model_request(api_key, model)
+            draft, attempts = analyze(jobs, resume, request)
+            comparison = None
+            if revised is not None:
+                compare_request = request
+                if args.offline:
+                    sample = {'assessments': [
+                        {'skill_id': i, 'status': skill.status, 'resume_evidence': skill.resume_evidence}
+                        for i, skill in enumerate(draft.skills, 1)
+                    ]}
+                    compare_request = lambda _: json.dumps(sample, ensure_ascii=False)
+                comparison = compare_resumes(draft, resume, revised, compare_request)
+            report = build_report(draft, jobs, target, source_mode, attempts, notices, resume=resume, profile=profile,
+                                  comparison=comparison, single_job=single_job)
+            record_id = save_analysis(database, report)
+            write_report_files(args.out_dir, report)
+        print(f'完成：{report["jd_count"]} 条 JD，技术要求证据覆盖率 {report["match_percentage"]}%。报告：{args.out_dir.resolve()}')
         print(f'SQLite 记录 #{record_id}：{database.resolve()}')
-    except (OSError, ValueError, RuntimeError, ModuleNotFoundError) as error:
+    except (OSError, ValueError, RuntimeError, ModuleNotFoundError, sqlite3.Error) as error:
         print(f'运行失败：{error}', file=sys.stderr)
         if record_id is not None:
             print(f'分析已保存到 SQLite，记录 #{record_id}。', file=sys.stderr)
         return 1
+    except KeyboardInterrupt:
+        if not graph_mode:
+            raise
+        if args.thread_id is not None:
+            print('工作流已中断。可用相同输入和 --resume-workflow 恢复。', file=sys.stderr)
+        else:
+            print('工作流已中断。本次使用内存检查点。', file=sys.stderr)
+        return 130
     return 0
 
 

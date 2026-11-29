@@ -2,7 +2,6 @@ import json
 import re
 from collections import deque
 from dataclasses import dataclass
-from datetime import date
 from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
@@ -16,7 +15,10 @@ SEARCH_SCOPES = (
     'careers.tencent.com',
 )
 OFFICIAL_DOMAINS = {scope.split('/')[0] for scope in SEARCH_SCOPES}
-JD_HEADING = re.compile(r'任职要求|岗位要求|职位要求|职责要求|任职资格|岗位职责|工作职责|职位描述|qualifications|responsibilities', re.I)
+JD_HEADING = re.compile(
+    r'任职要求|岗位要求|职位要求|职责要求|任职资格|岗位职责|工作职责|职位描述'
+    r'|qualifications|responsibilities|\bjob (?:description|requirements?)\b', re.I,
+)
 NOISE = re.compile(r'该职位已下线|职位已关闭|职位已失效|该岗位已结束招聘|no longer accepting applications|job is no longer available', re.I)
 BAIDU_TITLE = re.compile(r'(?m)^[ \t]*(?:#{1,6}[ \t]*)?([^\n#]{3,100}?[（(]J\d+[）)])[ \t]*$')
 BYTEDANCE_TITLE = re.compile(r'(?m)^\s*(?:#{1,6}\s*)?([^\n]{3,100})\s*\n+(?=[^\n]{0,150}职位\s*ID\s*[:：])')
@@ -71,7 +73,8 @@ def load_jobs(path: Path, limit: int) -> list[Job]:
         parsed = urlsplit(url)
         if not title or not body or parsed.scheme != 'https' or not parsed.hostname:
             raise ValueError('JD 标题、正文和 HTTPS 来源网址不能为空。')
-        jobs.setdefault(canonical_url(url) or url, Job(title, body, url))
+        retrieval = 'synthetic' if row.get('synthetic') is True and parsed.hostname == 'demo.jobs.invalid' else 'snapshot'
+        jobs.setdefault(canonical_url(url) or url, Job(title, body, url, retrieval))
     return list(jobs.values())[:limit]
 
 
@@ -178,6 +181,7 @@ class DeepSeekJobSource:
                 seen_urls.add(url)
                 title = str(result.get('title') or '').strip()
                 body = str(result.get('content') or '').strip()
+                retrieval = 'search'
                 if NOISE.search(body):
                     continue
                 if (len(body) < 100 or not JD_HEADING.search(body)) and fetches < limit + 4:
@@ -189,9 +193,10 @@ class DeepSeekJobSource:
                         continue
                     body = str(page.get('content') or '').strip()
                     title = str(page.get('title') or title).strip()
+                    retrieval = 'fetch'
                 if not title:
                     continue
-                job = job_from_page(url, title, body)
+                job = job_from_page(url, title, body, retrieval)
                 if not job:
                     continue
                 title, body = job.title, job.text
@@ -208,6 +213,3 @@ class DeepSeekJobSource:
         if len(jobs) < limit:
             notices.append(f'期望 {limit} 条，实际纳入 {len(jobs)} 条，覆盖率与缺口按实际样本计算。')
         return jobs, notices
-
-
-SNAPSHOT_DATE = date(2026, 11, 25)

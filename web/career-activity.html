@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>投递记录与反馈 · Job Gap Agent</title>
+  <link rel="stylesheet" href="/assets/style.css">
+  <link rel="stylesheet" href="/assets/career.css">
+  <script src="/assets/career-v1.js" defer></script>
+  <script src="/assets/career-activity.js" defer></script>
+</head>
+<body>
+  <main class="opportunity-page">
+    <nav><a href="/career">返回档案找岗</a> <a href="/career/resumes">简历版本</a></nav>
+    <header class="opportunity-header"><div><h1>投递记录与反馈</h1><p>进度和反馈保存在本机。</p></div></header>
+    <p id="activity-status" role="status" aria-live="polite"></p>
+    <section class="panel">
+      <h2>投递进度</h2>
+      <div class="opportunity-preferences">
+        <label>筛选公司或岗位<input id="activity-filter" type="search"></label>
+        <label>筛选状态<select id="activity-stage"><option value="">全部</option></select></label>
+      </div>
+      <details id="activity-add"><summary>手动新增岗位</summary></details>
+      <div id="activity-records"></div>
+    </section>
+    <section class="panel">
+      <h2>产品反馈</h2>
+      <form id="feedback-form">
+        <label>类别<select name="kind"><option value="bug">Bug</option><option value="feature">功能建议</option><option value="experience">使用体验</option></select></label>
+        <label>问题描述<textarea name="message" maxlength="2000" required rows="3"></textarea></label>
+        <label>错误信息（选填）<textarea name="diagnostic" maxlength="1500" rows="2"></textarea></label>
+        <p class="muted">仅填写必要信息。请移除简历内容、个人信息和访问凭据。</p>
+        <button type="submit">保存本地反馈</button>
+        <button type="button" id="feedback-issues" class="secondary" data-real-only>打开 GitHub Issues</button>
+      </form>
+      <div id="feedback-records"></div>
+    </section>
+  </main>
+</body>
+</html>

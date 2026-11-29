@@ -1,0 +1,338 @@
+"use strict";
+
+const ui = (name) => document.getElementById(name);
+const query = new URLSearchParams(location.search);
+const target = { job_id: query.get("job_id"), jd_version_id: query.get("jd_version_id") };
+const hasTarget = Boolean(target.job_id && target.jd_version_id);
+const path = "/api/career/resumes";
+const states = { accepted: "已采纳", rejected: "保留原文", edited: "已手动确认" };
+const kinds = { generated: "生成", reviewed: "审核", restored: "恢复" };
+let current, decisions = {}, dirty = false, busy = false;
+
+function node(tag, text, css) {
+  const el = document.createElement(tag);
+  if (text !== undefined) el.textContent = text;
+  if (css) el.className = css;
+  return el;
+}
+
+function button(title, action) {
+  const el = node("button", title, "secondary");
+  el.type = "button";
+  el.addEventListener("click", action);
+  return el;
+}
+
+function disclosure(title, ...children) {
+  const el = node("details");
+  el.append(node("summary", title), ...children);
+  return el;
+}
+
+function safeLink(url, title) {
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== "https:" || parsed.username || parsed.password) return null;
+    const el = node("a", title);
+    el.href = parsed.href;
+    el.target = "_blank";
+    el.rel = "noopener noreferrer";
+    return el;
+  } catch { return null; }
+}
+
+function notice(text, error = false) {
+  ui("tailor-status").textContent = text;
+  ui("tailor-status").classList.toggle("danger", error);
+}
+
+async function requestDE(url, method = "GET", body) {
+  const headers = window.CareerV1.headers();
+  if (body && !(body instanceof FormData)) {
+    headers["Content-Type"] = "application/json";
+    body = JSON.stringify(body);
+  }
+  const response = await fetch(url, { method, headers, body, cache: "no-store" });
+  if (!response.ok) {
+    const payload = await response.json().catch(() => ({}));
+    const error = new Error(payload.error || "操作未完成，请重试。");
+    error.quality = payload.quality;
+    throw error;
+  }
+  return response;
+}
+
+async function apiDE(url, method, body) {
+  return (await requestDE(url, method, body)).json();
+}
+
+async function action(control, pending, callback) {
+  if (busy) return;
+  busy = true;
+  if (control) control.disabled = true;
+  notice(pending);
+  try { notice((await callback()) || ""); }
+  catch (error) { notice(error.message, true); }
+  finally {
+    busy = false;
+    if (control) control.disabled = false;
+    syncReview();
+  }
+}
+
+function diffPane(diff, side) {
+  const view = node("pre");
+  for (const segment of diff) {
+    if (segment.op === "insert" && side === "left" || segment.op === "delete" && side === "right") continue;
+    view.append(node({ insert: "ins", delete: "del", equal: "span" }[segment.op], segment.text));
+  }
+  return view;
+}
+
+function panes(left, right, labels = ["原句", "本版内容"]) {
+  const result = node("div", undefined, "tailor-panes");
+  [left, right].forEach((content, i) => {
+    const panel = node("div");
+    panel.append(node("h4", labels[i]), content);
+    result.append(panel);
+  });
+  return result;
+}
+
+function textFor(item) {
+  const mark = decisions[item.id];
+  return mark?.decision === "edited" ? mark.text : mark?.decision === "rejected" ? item.original : item.suggested;
+}
+
+const canEdit = () => current?.is_current && !current.outdated;
+const okayToSwitch = () => !dirty || window.confirm("已有未保存的审核，仍要切换吗？");
+
+function syncReview() {
+  if (!current) return;
+  const sections = current.data.draft.sections;
+  const all = sections.flatMap((section) => section.items);
+  ui("tailor-review-count").textContent = "已审核 " + Object.keys(decisions).length + " / " + all.length + " 条" +
+    (dirty ? " · 有未保存的修改" : current.outdated ? " · 引用档案已变化" : "");
+  ui("tailor-preview").textContent = sections.flatMap((section) => {
+    const lines = section.items.map(textFor).filter(Boolean);
+    return lines.length ? [...(section.key === "basic" ? [] : [section.title]), ...lines, ""] : [];
+  }).join("\n");
+  ui("tailor-save").disabled = !canEdit() || !dirty;
+  ui("tailor-accept-all").disabled = !canEdit() || all.every((item) => decisions[item.id]);
+  ui("tailor-download").disabled = dirty || current.outdated || Object.keys(current.data.decisions).length !== all.length;
+}
+
+function mark(item, decision, text) {
+  decisions[item.id] = text === undefined ? { decision } : { decision, text };
+  dirty = true;
+  renderReview();
+}
+
+function renderItem(item) {
+  const box = node("article", undefined, "tailor-row");
+  const decision = decisions[item.id]?.decision;
+  box.dataset.decision = decision || "pending";
+  box.append(node("p", [item.heading ? "经历标题" : "", item.method, states[decision] || "待审核"].filter(Boolean).join(" · "), "muted"));
+  const showDiff = item.diff?.length && (!decision || decision === "accepted");
+  const before = showDiff ? diffPane(item.diff, "left") : node("pre", item.original || "新增简历内容");
+  const after = showDiff ? diffPane(item.diff, "right") : node("pre", textFor(item) || "未纳入本版");
+  box.append(panes(before, after));
+  const evidence = disclosure("展开事实与岗位依据");
+  for (const ref of item.evidence || []) {
+    evidence.append(node("p", ["事实 #" + ref.fact_id, ref.source_filename, ref.locator || ref.source_line]
+      .filter(Boolean).join(" · "), "muted"), node("blockquote", ref.source_quote));
+    const link = safeLink(ref.locator, "查看固定版本的来源");
+    if (link) evidence.append(link);
+  }
+  for (const quote of item.jd_evidence || []) evidence.append(node("blockquote", typeof quote === "string" ? quote : quote.quote));
+  box.append(evidence);
+  if (!canEdit()) return box;
+  const controls = node("div", undefined, "actions");
+  controls.append(button("采纳", () => mark(item, "accepted")), button("拒绝", () => mark(item, "rejected")));
+  const editor = node("textarea");
+  editor.rows = 3;
+  editor.maxLength = 2400;
+  editor.value = textFor(item);
+  editor.setAttribute("aria-label", "手动改写");
+  box.append(controls, disclosure("手动修改", editor, button("确认手动修改", () => {
+    if (editor.value.trim()) mark(item, "edited", editor.value.trim());
+    else notice("请输入要保留的文字。", true);
+  })));
+  return box;
+}
+
+function renderReview() {
+  const draft = current.data.draft;
+  const contact = ui("tailor-contact");
+  contact.hidden = draft.sections.some((section) => section.key === "basic");
+  if (!contact.hidden) {
+    const link = node("a", "去档案补充");
+    link.href = "/profile";
+    contact.replaceChildren("本稿没有可用的已确认基本信息。正式投递前请核对姓名及联系方式。 ", link);
+  }
+  ui("tailor-original").textContent = draft.original_text;
+  ui("tailor-requirements").replaceChildren(disclosure("生成依据", ...draft.requirements.map((rule) => node("p", rule.quote, "muted"))));
+  ui("tailor-sections").replaceChildren(...draft.sections.map((section) => {
+    const block = node("section", undefined, "panel tailor-section");
+    block.append(node("h3", section.title), ...section.items.map(renderItem));
+    return block;
+  }));
+  ui("tailor-empty").hidden = true;
+  ui("tailor-review").hidden = false;
+  ui("tailor-export").hidden = false;
+  syncReview();
+}
+
+async function readVersion(id) {
+  const data = await apiDE(path + "/" + id);
+  current = { ...data.version, outdated: data.outdated_facts.length > 0 };
+  decisions = { ...current.data.decisions };
+  dirty = false;
+  ui("tailor-compare").hidden = true;
+  renderReview();
+  return current.outdated ? "引用事实已变化，请从最新档案重新生成。" : "";
+}
+
+async function loadHistory() {
+  const { versions } = await apiDE(path + "?" + new URLSearchParams(target));
+  const list = ui("tailor-versions");
+  list.replaceChildren();
+  ui("tailor-history").hidden = !versions.length;
+  for (const entry of versions) {
+    const row = node("div", undefined, "tailor-history-row");
+    row.append(node("p", "#" + entry.id + " · " + kinds[entry.kind] + " · " +
+      new Date(entry.created_at).toLocaleString("zh-CN") + (entry.outdated ? " · 档案已更新" : ""), "muted"));
+    const show = button("查看版本 #" + entry.id, () => {
+      if (okayToSwitch()) action(show, "正在读取版本…", () => readVersion(entry.id));
+    });
+    row.append(show);
+    if (entry.id !== versions[0].id) {
+      const compare = button("与最新版比较", () => action(compare, "正在比较版本…", async () => {
+        const result = await apiDE(path + "/compare?left=" + entry.id + "&right=" + versions[0].id);
+        const view = ui("tailor-compare");
+        view.replaceChildren(node("h2", "版本比较"), panes(diffPane(result.diff, "left"), diffPane(result.diff, "right"), ["历史版", "最新版"]));
+        view.hidden = false;
+        view.scrollIntoView({ block: "nearest" });
+      }));
+      const restore = button("恢复此版", () => {
+        if (!okayToSwitch() || !window.confirm("将选中版本恢复为一份新简历？")) return;
+        action(restore, "正在恢复版本…", async () => {
+          const { version } = await apiDE(path + "/series/" + entry.series_id + "/restore", "POST",
+            { version_id: entry.id, current_id: versions[0].id });
+          await loadHistory();
+          return (await readVersion(version.id)) || "已恢复为新的简历版本。";
+        });
+      });
+      row.append(compare, restore);
+    }
+    list.append(row);
+  }
+  return versions;
+}
+
+function showQuality(quality) {
+  const view = ui("tailor-quality");
+  view.replaceChildren();
+  if (typeof quality?.passed === "boolean") view.append(node("p", quality.passed ? "保真校验通过" : "保真校验未通过", quality.passed ? "met" : "danger"));
+  if (quality?.checks?.length) {
+    const list = node("ul");
+    for (const check of quality.checks) list.append(node("li", typeof check === "string" ? check : check.name));
+    view.append(disclosure("校验明细", list));
+  }
+}
+
+ui("tailor-generate").onclick = (event) => {
+  if (!okayToSwitch()) return;
+  action(event.currentTarget, "正在从已确认事实生成岗位简历…", async () => {
+    const { version } = await apiDE(path, "POST", target);
+    await loadHistory();
+    await readVersion(version.id);
+    window.CareerV1.complete();
+    return "已生成完整定制稿，请逐条审核。";
+  });
+};
+ui("tailor-accept-all").onclick = () => {
+  for (const section of current.data.draft.sections) {
+    for (const item of section.items) decisions[item.id] ||= { decision: "accepted" };
+  }
+  dirty = true;
+  renderReview();
+};
+ui("tailor-save").onclick = (event) => action(event.currentTarget, "正在核验并保存…", async () => {
+  const payload = Object.entries(decisions).map(([id, value]) => ({ id, ...value }));
+  const { version } = await apiDE(path + "/" + current.id + "/review", "POST", { decisions: payload });
+  await loadHistory();
+  await readVersion(version.id);
+  return "已保存为新的审核版本。";
+});
+ui("tailor-mode").onchange = () => {
+  const preserve = ui("tailor-mode").value === "preserve";
+  ui("tailor-template-field").hidden = !preserve;
+  ui("tailor-export-note").textContent = preserve ? "逐项校验原稿版式和拟修改文字。"
+    : "使用本版审核过的内容生成新的单栏文档。";
+  showQuality();
+};
+ui("tailor-download").onclick = (event) => action(event.currentTarget, "正在检查文档并生成文件…", async () => {
+  const format = ui("tailor-format").value, mode = ui("tailor-mode").value;
+  let body = {};
+  showQuality();
+  if (mode === "preserve") {
+    const file = ui("tailor-template").files[0];
+    if (!file) throw new Error("请先选择原 DOCX 或有文字层的 PDF。");
+    body = new FormData();
+    body.set("template", file);
+  }
+  try {
+    const response = await requestDE(path + "/" + current.id + "/export?" + new URLSearchParams({ format, mode }), "POST", body);
+    const url = URL.createObjectURL(await response.blob());
+    const link = node("a");
+    link.href = url;
+    link.download = "tailored-resume-" + current.id + "." + format;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    const quality = response.headers.get("X-Resume-Quality");
+    if (quality) showQuality(JSON.parse(quality));
+    return "已生成下载。";
+  } catch (error) {
+    showQuality(error.quality);
+    throw error;
+  }
+});
+
+async function openPage() {
+  const data = await apiDE(path + (hasTarget ? "?" + new URLSearchParams(target) : ""));
+  if (!hasTarget) {
+    const list = ui("tailor-library"), seen = new Set();
+    list.append(node("h2", "按岗位查看简历"));
+    for (const version of data.versions) {
+      const ids = { job_id: version.job_id, jd_version_id: version.jd_version_id };
+      const key = new URLSearchParams(ids).toString();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const row = node("p"), link = node("a", version.title + " · 最新版 #" + version.id + (version.outdated ? " · 档案已更新" : ""));
+      link.href = window.CareerV1.url("/career/resumes?" + key);
+      row.append(link);
+      list.append(row);
+    }
+    if (!seen.size) list.append(node("p", "先在档案找岗页选择一个岗位，再生成简历。", "muted"));
+    return;
+  }
+  const job = data.job;
+  ui("tailor-library").hidden = true;
+  ui("tailor-job-title").textContent = job.title;
+  ui("tailor-job-info").textContent = [job.company, job.location].filter(Boolean).join(" · ");
+  const link = safeLink(job.url, "打开招聘来源");
+  if (link) ui("tailor-job-info").append(" ", link);
+  ui("tailor-jd").textContent = job.jd;
+  ui("tailor-work").hidden = false;
+  ui("tailor-growth-link").hidden = false;
+  if (data.versions.length) {
+    await loadHistory();
+    const warning = await readVersion(data.versions[0].id);
+    if (warning) notice(warning, true);
+  }
+}
+
+openPage().catch((error) => notice(error.message, true));

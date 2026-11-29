@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>个人职业档案 · Job Gap Agent</title>
+  <link rel="stylesheet" href="/assets/style.css">
+  <link rel="stylesheet" href="/assets/profile.css">
+  <script src="/assets/career-v1.js" defer></script>
+  <script src="/assets/profile.js" defer></script>
+</head>
+<body>
+  <main class="career-page">
+    <a class="career-back" href="/">← 返回投递前体检</a>
+    <a class="career-back" href="/career">从档案找岗位 →</a>
+    <header class="career-header">
+      <div>
+        <h1>个人职业档案</h1>
+        <p>整理简历中的项目、经历和技能，随时回查原文。</p>
+      </div>
+      <details id="career-export" class="career-export" hidden>
+        <summary>导出档案</summary>
+        <div class="panel">
+          <p class="muted">包含全部事实、原文和已有修订记录。</p>
+          <div class="actions">
+            <button type="button" class="secondary" data-export="txt">下载 TXT</button>
+            <button type="button" class="secondary" data-export="json">下载 JSON</button>
+          </div>
+        </div>
+      </details>
+    </header>
+    <div class="career-layout">
+      <aside class="career-sidebar" aria-label="导入与资料来源">
+        <section class="panel" aria-labelledby="import-heading" data-real-only>
+          <h2 id="import-heading">导入简历</h2>
+          <p class="muted">支持可选中文字的 PDF 或 UTF-8 TXT。单份最多 10 MB，PDF 最多 30 页。</p>
+          <form id="career-import">
+            <label for="career-upload">简历文件</label>
+            <input id="career-upload" name="resume" type="file" accept=".pdf,.txt,application/pdf,text/plain" required>
+            <button type="submit" disabled>导入并提取</button>
+          </form>
+          <p class="muted career-note">资料保存在本机，不会发送给模型。档案保留引用的原文片段，请先从文件副本移除不想保存的信息。</p>
+        </section>
+        <section class="panel" aria-labelledby="source-heading">
+          <h2 id="source-heading">资料来源</h2>
+          <ul id="career-sources" class="career-sources"></ul>
+          <button id="career-clear" type="button" class="secondary career-danger career-clear" hidden>清空职业档案</button>
+        </section>
+      </aside>
+      <section class="career-facts" aria-labelledby="facts-heading">
+        <div class="career-section-heading">
+          <h2 id="facts-heading">职业事实</h2>
+          <p id="career-counts" class="muted"></p>
+        </div>
+        <div id="career-filters" class="panel career-filters" hidden>
+          <div class="career-filter-controls">
+            <div>
+              <label for="career-search">搜索事实</label>
+              <input type="search" id="career-search" maxlength="160" placeholder="项目、技能或来源文件">
+            </div>
+            <div>
+              <label for="career-category">类别</label>
+              <select id="career-category"><option value="">全部类别</option></select>
+            </div>
+            <div>
+              <label for="career-review-filter">状态</label>
+              <select id="career-review-filter">
+                <option value="">全部状态</option>
+                <option value="pending">待确认</option>
+                <option value="confirmed">已确认</option>
+              </select>
+            </div>
+          </div>
+          <div class="career-batch">
+            <label><input type="checkbox" id="career-select-visible"> 选择当前结果</label>
+            <span id="career-selection-count" class="muted" aria-live="polite"></span>
+            <div class="actions">
+              <button id="career-confirm-selected" type="button" class="secondary" disabled>批量确认</button>
+              <button id="career-delete-selected" type="button" class="secondary career-danger" disabled>批量删除</button>
+            </div>
+          </div>
+        </div>
+        <p id="career-status" role="status" aria-live="polite">正在读取档案…</p>
+        <div id="career-facts"></div>
+      </section>
+    </div>
+  </main>
+  <dialog id="career-delete-dialog" aria-labelledby="career-delete-title" aria-describedby="career-delete-description">
+    <form method="dialog">
+      <h2 id="career-delete-title"></h2>
+      <p id="career-delete-description"></p>
+      <div id="career-delete-challenge">
+        <label for="career-delete-input">输入「<strong id="career-delete-phrase"></strong>」确认</label>
+        <input id="career-delete-input" type="text" maxlength="20" autocomplete="off">
+      </div>
+      <div class="actions">
+        <button id="career-delete-cancel" type="button" class="secondary" autofocus>取消</button>
+        <button id="career-delete-submit" type="submit" value="confirmed">确认删除</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>

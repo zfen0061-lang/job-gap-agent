@@ -6,6 +6,7 @@ from ipaddress import ip_address
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 from urllib.request import Request, urlopen
 
+from company_registry import recruitment_source, shortlist
 from jd_sources import DeepSeekJobSource, ENGINEERING, INTERNSHIP, Job, canonical_url, job_from_page
 
 
@@ -25,15 +26,18 @@ COMPANIES = {
 }
 COMPANY_BY_HOST = {host: company for company, hosts in COMPANIES.items() for host in hosts}
 TRACKING_KEYS = {'spm', 'ref', 'referral', 'referral_code', 'from', 'source'}
-PRIVATE_KEYS = {'token', 'access_token', 'auth', 'session', 'sessionid', 'password', 'signature'}
+PRIVATE_KEYS = {'token', 'access_token', 'auth', 'session', 'sessionid', 'password', 'signature', '_signature'}
 DETAIL_ROUTE = re.compile(
     r'(?i)(?:job|position|post|vacancy|recruit)[/_-]?(?:detail|description|info)'
     r'|/(?:jobs?|positions?|vacancies|detail)/(?:\d{4,}|[\w-]{6,})(?=$|[/#?])'
+    r'|/(?:job|job-details)/[\w%/-]+(?:_?R\d{1,}|/\d{5,})(?=$|[/#?])'
 )
-DETAIL_ID = {'jobid', 'jobcode', 'positionid', 'postid', 'vacancyid', 'recruitid'}
+DETAIL_ID = {'jobid', 'jobcode', 'positionid', 'postid', 'vacancyid', 'recruitid', 'gh_jid'}
 TECH_TERMS = ('Python', 'Java', 'Go', 'RAG', 'LangChain', 'Pydantic', 'LLM', 'DeepSeek',
               'Playwright', 'pytest', 'Docker', 'TypeScript', 'MCP', 'SQL', 'Git')
 BAIDU_STATE_VALUE = re.compile(r'"(?:\\.|[^"\\])*"|(?<=:)\s*undefined(?=\s*[,}])')
+FETCH_RETRIEVALS = {'fetch', 'search', 'official-search', 'tencent-json', 'baidu-page-json', 'public-fetch',
+                    'verified-fetch', 'official-page-json', 'official-page-html', 'greenhouse-json'}
 
 
 def public_link(link: str) -> str | None:
@@ -68,18 +72,22 @@ def official_detail(link: str) -> str | None:
     if not url:
         return None
     parsed = urlsplit(url)
-    if parsed.hostname not in COMPANY_BY_HOST:
+    registered = recruitment_source(url)
+    if parsed.hostname not in COMPANY_BY_HOST and not registered:
         return None
     exact = canonical_url(url)
     if exact:
         return exact
+    if (registered and registered[0].company_id == 'haid'
+            and re.fullmatch(r'/(?:index\.php/)?join-us/recruitment/[a-z0-9]+(?:-[a-z0-9]+)*', parsed.path)):
+        return url
     if parsed.hostname in ('jobs.bytedance.com', 'careers.tencent.com', 'talent.baidu.com'):
         return None
     fragment_path, _, fragment_query = parsed.fragment.partition('?')
     ids = parse_qsl(parsed.query) + parse_qsl(fragment_query)
     if any(
         key.casefold() in DETAIL_ID and re.fullmatch(r'[\w-]{5,}', value) for key, value in ids
-    ):
+    ) and (parsed.hostname in COMPANY_BY_HOST or re.search(r'career|recruit|job|vacanc|position', parsed.path, re.I)):
         return url
     last_segment = (fragment_path or parsed.path).rstrip('/').rsplit('/', 1)[-1].casefold()
     if last_segment in ('home', 'index', 'search', 'campus', 'intern', 'internship', 'careers', 'job-list', 'list'):
@@ -89,11 +97,36 @@ def official_detail(link: str) -> str | None:
     return None
 
 
-def fetch_public_job(source: DeepSeekJobSource, link: str) -> Job:
+def job_source_metadata(job: Job) -> dict:
+    kind = job.retrieval
+    if kind in ('snapshot', 'synthetic', 'user_provided', 'user_edited'):
+        source_type = kind
+    elif not job.url:
+        source_type = 'none'
+    elif kind in FETCH_RETRIEVALS:
+        source_type = 'official' if official_detail(job.url) else 'public_page'
+    else:
+        source_type = 'user_provided'
+    result = {'source_type': source_type, 'retrieval': kind}
+    if source_type == 'official' and job.url and (registered := recruitment_source(job.url)):
+        company, entry = registered
+        result.update(company_id=company.company_id, source_grade=entry.grade, source_scope=entry.scope)
+    return result
+
+
+def company_name(link: str | None) -> str:
+    if not link:
+        return ''
+    registered = recruitment_source(link)
+    return registered[0].name_zh if registered else COMPANY_BY_HOST.get(urlsplit(link).hostname, '')
+
+
+def fetch_public_job(source: DeepSeekJobSource | None, link: str, *, try_official: bool = True) -> Job:
     url = public_link(link)
     if not url:
         raise ValueError('请提供可公开访问的 HTTPS 职位链接，或者直接粘贴 JD 正文。')
-    if canonical_url(url):
+    exact = canonical_url(url)
+    if exact and source is not None:
         if url.startswith('https://talent.baidu.com/jobs/detail/INTERN/'):
             detail = baidu_state(url).get('detailData') or {}
             if detail.get('isValid') is True:
@@ -103,6 +136,17 @@ def fetch_public_job(source: DeepSeekJobSource, link: str) -> Job:
             if detail.get('isValid') is False:
                 raise ValueError('官网显示该岗位已失效。可粘贴 JD 正文继续分析。')
         return source.fetch_job(url)
+    reason = ''
+    if try_official and official_detail(url):
+        from public_recruiting import read_official_job
+        local = read_official_job(url)
+        if local.job and local.job.retrieval != 'expired':
+            return local.job
+        reason = local.reason
+        if local.stop:
+            raise ValueError(reason)
+    if source is None:
+        raise ValueError(reason or '暂时无法读取该来源的公开 JD。请粘贴原文后继续。')
     try:
         page = source.post('fetch', {'url': url})
     except RuntimeError as error:
@@ -126,13 +170,23 @@ def resume_direction(resume: str) -> tuple[str, tuple[str, ...]]:
 
 
 def search_queries(direction: str, terms: tuple[str, ...]) -> list[str]:
-    primary_hosts = [hosts[0] for hosts in COMPANIES.values()]
+    role = 'agent' if 'Agent' in direction else 'test' if '测试' in direction else 'software'
+    primary_hosts = list(dict.fromkeys([
+        'jobs.bytedance.com', 'careers.tencent.com', 'talent.baidu.com',
+        *(entry.host for _, entry in shortlist(role, limit=12)),
+    ]))
     word = next((item for item in terms if item in ('Python', 'Java', 'TypeScript')), '')
     query = f'{direction} {word}'.strip()
     groups = []
-    for start in range(0, len(primary_hosts), 3):
-        domains = ' OR '.join(f'site:{host}' for host in primary_hosts[start:start + 3])
-        groups.append(f'{query} {domains}')
+    domains = []
+    for host in primary_hosts:
+        scoped = f'site:{host}'
+        if len(domains) == 3 or len(f"{query} {' OR '.join([*domains, scoped])}") > 128 and domains:
+            groups.append(f"{query} {' OR '.join(domains)}")
+            domains = []
+        domains.append(scoped)
+    if domains:
+        groups.append(f"{query} {' OR '.join(domains)}")
     return groups
 
 
@@ -149,12 +203,12 @@ def tencent_json(endpoint: str, parameters: dict) -> dict:
     return data if isinstance(data, dict) else {}
 
 
-def tencent_internships(direction: str) -> list[Job]:
-    keyword = 'Agent' if 'Agent' in direction else '测试' if '测试' in direction else '开发'
+def tencent_internships(direction: str, *, keyword: str | None = None, limit: int = 4) -> list[Job]:
+    keyword = keyword or ('Agent' if 'Agent' in direction else '测试' if '测试' in direction else '开发')
     common = {'language': 'zh-cn'}
     rows = tencent_json('Query', {**common, 'keyword': keyword, 'attrId': '3', 'pageIndex': 1, 'pageSize': 5}).get('Posts', [])
     jobs = []
-    for row in rows[:4] if isinstance(rows, list) else []:
+    for row in rows[:limit] if isinstance(rows, list) else []:
         if not isinstance(row, dict):
             continue
         post_id = str(row.get('PostId') or '')
@@ -191,25 +245,29 @@ def baidu_state(url: str) -> dict:
     return payload if isinstance(payload, dict) else {}
 
 
-def baidu_row(row, expected_url: str | None = None) -> Job | None:
+def baidu_row(row, expected_url: str | None = None, *, scope: str = 'INTERN', engineering_only: bool = True) -> Job | None:
     if not isinstance(row, dict):
         return None
-    url = canonical_url('https://talent.baidu.com/jobs/detail/INTERN/' + str(row.get('postId') or ''))
+    url = canonical_url(f'https://talent.baidu.com/jobs/detail/{scope}/' + str(row.get('postId') or ''))
     if not url or (expected_url and url != expected_url):
         return None
     title = str(row.get('name') or '')
-    if not ENGINEERING.search(title):
+    if engineering_only and not ENGINEERING.search(title):
         return None
     text = '\n'.join((f'工作地点：{row.get("workPlace", "")}', f'岗位职责：{row.get("workContent", "")}',
                       f'任职要求：{row.get("serviceCondition", "")}'))
     return job_from_page(url, title, text, 'baidu-page-json')
 
 
-def baidu_internships(direction: str) -> list[Job]:
-    keyword = 'Agent' if 'Agent' in direction else '测试' if '测试' in direction else '开发'
-    parameters = {'recruitType': 'INTERN', 'keyWord': keyword, 'postType': '1'}
-    rows = (baidu_state('https://talent.baidu.com/jobs/list?' + urlencode(parameters)).get('listData') or {}).get('listDetailData', [])
-    return [job for row in rows[:12] if (job := baidu_row(row))] if isinstance(rows, list) else []
+def baidu_internships(direction: str, *, keyword: str | None = None, scope: str = 'INTERN') -> list[Job]:
+    use_engineering_filter = keyword is None
+    keyword = keyword or ('Agent' if 'Agent' in direction else '测试' if '测试' in direction else '开发')
+    parameters = {'recruitType': scope, 'keyWord': keyword, 'postType': '1'}
+    payload = baidu_state('https://talent.baidu.com/jobs/list?' + urlencode(parameters)).get('listData')
+    rows = payload.get('listDetailData', []) if isinstance(payload, dict) else []
+    return [
+        job for row in rows[:12] if (job := baidu_row(row, scope=scope, engineering_only=use_engineering_filter))
+    ] if isinstance(rows, list) else []
 
 
 def discover_jobs(source: DeepSeekJobSource, resume: str, limit: int = 10) -> tuple[str, list[Job], list[str]]:
@@ -229,7 +287,7 @@ def discover_jobs(source: DeepSeekJobSource, resume: str, limit: int = 10) -> tu
             if not isinstance(row, dict):
                 continue
             link = official_detail(str(row.get('url') or ''))
-            if not link or link in candidates:
+            if not link or link in candidates or not recruitment_source(link):
                 continue
             title = str(row.get('title') or '').strip()
             body = str(row.get('content') or '')
@@ -253,7 +311,7 @@ def discover_jobs(source: DeepSeekJobSource, resume: str, limit: int = 10) -> tu
         def resolve(entry):
             url, (title, body) = entry
             job = job_from_page(url, title, body, 'official-search')
-            if job:
+            if job and urlsplit(url).hostname in COMPANY_BY_HOST:
                 return job
             try:
                 return fetch_public_job(source, url)
@@ -265,7 +323,7 @@ def discover_jobs(source: DeepSeekJobSource, resume: str, limit: int = 10) -> tu
         for entry in candidates.items():
             url, (title, body) = entry
             job = job_from_page(url, title, body, 'official-search')
-            if job:
+            if job and urlsplit(url).hostname in COMPANY_BY_HOST:
                 ready.append(job)
             else:
                 thin.append(entry)
@@ -290,7 +348,7 @@ def discover_jobs(source: DeepSeekJobSource, resume: str, limit: int = 10) -> tu
             continue
         fingerprints.add(signature)
         seen_urls.add(job.url)
-        company = COMPANY_BY_HOST.get(urlsplit(job.url or '').hostname, '')
+        company = company_name(job.url)
         if companies[company] >= 3:
             surplus.append(job)
         else:

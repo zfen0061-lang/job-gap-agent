@@ -1,0 +1,37 @@
+.opportunity-page { max-width: 1160px; }
+.opportunity-page nav { display: flex; gap: 16px; margin-bottom: 18px; flex-wrap: wrap; }
+.opportunity-header { padding: 22px 24px; border: 1px solid #cbded6; border-radius: 14px; background: #e8f2ec; }
+.opportunity-header p, .opportunity-section-header p { margin-bottom: 0; }
+.opportunity-section-header { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; align-items: start; }
+.opportunity-upload { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 7px 10px; margin-bottom: 12px; align-items: center; }
+.opportunity-upload label, .opportunity-upload p { grid-column: 1 / -1; margin-bottom: 0; }
+.opportunity-entries { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.opportunity-entries form > button, #bc-text-form button { margin-top: 10px; }
+.opportunity-options { margin-top: 13px; }
+.opportunity-preferences { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px 10px; }
+.opportunity-page fieldset { border: 1px solid #dbe3e0; border-radius: 8px; margin: 8px 0; padding: 5px 10px 10px; display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.opportunity-page fieldset label { margin-top: 2px; }
+.opportunity-page legend { font-size: .88rem; padding: 0 4px; }
+.opportunity-page input[type="checkbox"] { accent-color: #12463c; }
+.opportunity-draft, .opportunity-project, .opportunity-card { margin-top: 10px; }
+.opportunity-draft details, .opportunity-card details { margin: 8px 0; }
+.opportunity-row { border-top: 1px solid #e1e8e5; padding-top: 10px; margin-top: 10px; }
+.opportunity-row p, .opportunity-card p { white-space: pre-wrap; }
+.opportunity-row blockquote, .opportunity-card blockquote { border-left: 3px solid #bfd8cd; padding: 4px 9px; margin: 6px 0; color: #3a5148; white-space: pre-wrap; overflow-wrap: anywhere; }
+.opportunity-row summary, .opportunity-card summary { font-size: .9rem; }
+.opportunity-card h3 { margin-bottom: 4px; }
+.opportunity-verified { color: #135637; font-weight: 650; }
+.opportunity-pending { color: #76510a; font-weight: 650; }
+.opportunity-card .actions { margin-top: 10px; }
+.opportunity-scores { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px 9px; margin: 5px 0 10px; }
+.opportunity-scores div { padding: 7px 8px; background: #f3f6f5; border-radius: 5px; font-size: .86rem; }
+.opportunity-scores dd { margin: 3px 0 0; font-weight: 650; }
+#career-progress:empty { display: none; }
+#career-progress { background: #edf5ef; color: #12473b; padding: 9px 12px; border-radius: 6px; }
+#career-progress.danger { background: #fdf0ed; color: #8f3b2f; }
+@media(max-width: 730px) {
+  .opportunity-entries { grid-template-columns: 1fr; gap: 0; }
+  .opportunity-upload { grid-template-columns: 1fr; }
+  .opportunity-upload button { justify-self: start; }
+  .opportunity-scores { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

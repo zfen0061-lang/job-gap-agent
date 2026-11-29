@@ -23,7 +23,13 @@ DEGREE_WORDS = {
     'associate': r'专科|大专|associate', 'bachelor': r'本科|学士|bachelor',
     'master': r'硕士|master', 'doctor': r'博士|ph\.?d\.?|doctoral',
 }
-PREFERENCE = re.compile(r'优先|加分|\bpreferred\b|\bnice[ -]to[ -]have\b', re.I)
+PREFERENCE = re.compile(r'优先|加分|建议|推荐|最好|理想|\bprefer(?:red|ably)?\b|\bideally\b|\bnice[ -]to[ -]have\b', re.I)
+COHORT_CN = re.compile(r'(?<!\d)(?:20\d{2}|\d{2})(?:\s*届)?(?:\s*(?:[、,，/]|或|和|及)\s*(?:20\d{2}|\d{2})(?:\s*届)?)*(?<=届)(?!\d)')
+COHORT_EN = re.compile(r'\bclass of\s+20\d{2}(?:\s*(?:[,/]|or|and)\s*20\d{2})*', re.I)
+COHORT_RANGE = re.compile(r'(?:20\d{2}|\d{2})(?:\s*届)?\s*(?:[\-–—~～至到]|\bto\b)\s*(?:20\d{2}|\d{2})\s*届', re.I)
+COHORT_NEGATION = re.compile(r'不接受|不招|不考虑|不含|除外|\b(?:except|excluding|not eligible)\b', re.I)
+UPPER_LIMIT = re.compile(r'至多|不超过|最多|上限|at most|up to', re.I)
+WEEKLY = re.compile(r'每周|一周|weekly|per week|/\s*周', re.I)
 CONDITION_LABELS = {
     'degree': '学历', 'graduation_year': '毕业届次', 'cities': '工作地点',
     'days_per_week': '每周出勤', 'months': '实习时长',
@@ -55,6 +61,10 @@ class CandidateProfile(StrictModel):
     days_per_week: int | None = Field(default=None, ge=1, le=7)
     months: int | None = Field(default=None, ge=1, le=36)
     months_at_least: bool = False
+    institution_type: Literal['general', 'non_key', '211', '985', 'double_first_class'] | None = None
+    degree_origin: Literal['domestic', 'overseas'] | None = None
+    major: str | None = Field(default=None, max_length=80)
+    experience_years: int | None = Field(default=None, ge=0, le=60)
 
 
 class HardRequirement(StrictModel):
@@ -78,31 +88,48 @@ def normalize_city(city: str) -> str:
     return city.strip().removesuffix('市').casefold()
 
 
-def validate_requirement(requirement: HardRequirement, quote: str) -> None:
+def graduation_years(text: str) -> set[str]:
+    years = set()
+    for sentence in re.split(r'[；;。！？\n]', text):
+        if PREFERENCE.search(sentence) or COHORT_RANGE.search(sentence) or COHORT_NEGATION.search(sentence):
+            continue
+        matches = [*COHORT_CN.findall(sentence), *COHORT_EN.findall(sentence)]
+        for match in matches:
+            years.update(year if len(year) == 4 else f'20{year}'
+                         for year in re.findall(r'(?<!\d)(?:20\d{2}|\d{2})(?!\d)', match))
+    return years
+
+
+def validate_requirement(requirement: HardRequirement, quote: str, *, jd_text: str | None = None) -> None:
     kind, values = requirement.kind, requirement.values
+    hard_clauses = [part for part in re.split(r'[，,；;。！？\n]', quote) if not PREFERENCE.search(part)]
     if kind == 'degree':
-        clauses = re.split(r'[，,；;。！？]', quote)
         valid = len(values) == 1 and values[0] in DEGREES and any(
-            re.search(DEGREE_WORDS[values[0]], clause, re.I) and not PREFERENCE.search(clause)
-            for clause in clauses
+            re.search(DEGREE_WORDS[values[0]], clause, re.I) for clause in hard_clauses
         )
         valid = valid and not re.search(r'仅限|只接受|学历不限|only accepts', quote, re.I)
     elif kind == 'graduation_year':
-        valid = all(re.fullmatch(r'20\d{2}', year) and re.search(rf'(?<!\d)(?:{year}|{year[2:]}\s*届)(?!\d)', quote) for year in values)
-        valid = valid and bool(re.search(r'届|class of', quote, re.I))
+        disclosed = graduation_years(quote)
+        valid = len(values) == len(disclosed) and set(values) == disclosed
+        if jd_text is not None:
+            valid = valid and graduation_years(jd_text) <= disclosed
     elif kind == 'cities':
-        valid = all(normalize_city(city) and normalize_city(city) in quote.casefold() for city in values)
+        valid = all(normalize_city(city) and any(
+            normalize_city(city) in clause.casefold() for clause in hard_clauses
+        ) for city in values)
     else:
         limit, unit = (7, r'天|日|days?') if kind == 'days_per_week' else (36, r'个?月|months?')
         ranges = re.compile(rf'{NUMBER_PATTERN}\s*(?:[-–—~～至到]|\bto\b)\s*{NUMBER_PATTERN}\s*(?:{unit})', re.I)
-        # The lower endpoint is the threshold for an advertised range.
-        amounts = [match.group(1) for match in ranges.finditer(quote)]
-        amounts.extend(re.findall(rf'{NUMBER_PATTERN}\s*(?:{unit})', ranges.sub('', quote), re.I))
+        amounts = []
+        for clause in hard_clauses:
+            if UPPER_LIMIT.search(clause) or (kind == 'days_per_week' and not WEEKLY.search(clause)):
+                continue
+            # A range contributes only its lower threshold.
+            amounts.extend(match.group(1) for match in ranges.finditer(clause))
+            amounts.extend(re.findall(rf'{NUMBER_PATTERN}\s*(?:{unit})', ranges.sub('', clause), re.I))
         numbers = {int(n) if n.isascii() else CHINESE_NUMBERS.get(n, 10) for n in amounts}
-        valid = len(values) == 1 and values[0].isascii() and values[0].isdigit() and 1 <= int(values[0]) <= limit and int(values[0]) in numbers
-        valid = valid and not re.search(r'至多|不超过|最多|at most|up to', quote, re.I)
-        if kind == 'days_per_week':
-            valid = valid and bool(re.search(r'每周|一周|weekly|per week|/\s*周', quote, re.I))
+        valid = (len(values) == 1 and values[0].isascii() and values[0].isdigit()
+                 and 1 <= int(values[0]) <= limit and numbers == {int(values[0])})
     if not valid:
         raise ValueError(f'JD {requirement.job_id} 的 {kind}（{values}）必须可在所选条件原文核实。')
 
@@ -145,9 +172,12 @@ def eligibility_report(jobs: list[Job], requirements: list[HardRequirement], fra
             if requirement:
                 status, expected, supplied = requirement_result(requirement, profile)
                 evidence = fragments[job_id - 1][requirement.jd_evidence_id - 1]
+                reason = 'checked' if status != '待确认' else 'availability_lower_bound' if supplied else 'candidate_unknown'
             else:
                 status, expected, supplied, evidence = '待确认', 'JD 暂无可核对条件', '', ''
-            conditions.append({'label': label, 'status': status, 'required': expected, 'candidate': supplied, 'jd_evidence': evidence})
+                reason = 'jd_unavailable'
+            conditions.append({'label': label, 'status': status, 'required': expected, 'candidate': supplied,
+                               'jd_evidence': evidence, 'reason': reason})
         statuses = {item['status'] for item in conditions if item['jd_evidence']}
         if '不符合' in statuses:
             status = '不符合已披露条件'
@@ -159,16 +189,28 @@ def eligibility_report(jobs: list[Job], requirements: list[HardRequirement], fra
     return results
 
 
-def keyword_match(term: str, text: str) -> str | None:
+def keyword_pattern(term: str) -> str:
     pattern = r'\s+'.join(re.escape(word) for word in term.split())
     if not pattern:
-        return None
+        return r'(?!)'
     if term[0].isascii() and term[0].isalnum():
         pattern = r'(?<![A-Za-z0-9_])' + pattern
     if term[-1].isascii() and term[-1].isalnum():
         pattern += r'(?![A-Za-z0-9_])'
-    match = re.search(pattern, text, re.I)
+    return pattern
+
+
+def keyword_match(term: str, text: str) -> str | None:
+    match = re.search(keyword_pattern(term), text, re.I)
     return match.group() if match else None
+
+
+def rag_workflow_present(text: str) -> bool:
+    return all(re.search(pattern, text, re.I) for pattern in (
+        r'文档|知识库|向量|语义|document|knowledge base|vector',
+        r'检索|召回|retriev',
+        r'生成|问答|generation|answer',
+    ))
 
 
 def validate_named_skill_evidence(name: str, quote: str | None) -> None:
@@ -177,12 +219,7 @@ def validate_named_skill_evidence(name: str, quote: str | None) -> None:
     terms = KEYWORD_VARIANTS.get(name.casefold())
     if terms == RAG_TERMS or re.match(r'^RAG(?:$|[/ （(])', name, re.I):
         explicit = any(keyword_match(term, quote) for term in RAG_TERMS)
-        workflow = all(re.search(pattern, quote, re.I) for pattern in (
-            r'文档|知识库|向量|语义|document|knowledge base|vector',
-            r'检索|召回|retriev',
-            r'生成|问答|generation|answer',
-        ))
-        if not explicit and not workflow:
+        if not explicit and not rag_workflow_present(quote):
             raise ValueError('RAG 的简历证据需体现 RAG、同义词或文档检索生成链路。请改用对应原文，或标为 missing。')
     if terms == PROMPT_TERMS:
         if not (keyword_match('Prompt', quote) or '提示词' in quote):

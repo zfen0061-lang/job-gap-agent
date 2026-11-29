@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>从档案找岗位 · Job Gap Agent</title>
+  <link rel="stylesheet" href="/assets/style.css">
+  <link rel="stylesheet" href="/assets/career.css">
+  <script src="/assets/career-v1.js" defer></script>
+  <script src="/assets/career.js" defer></script>
+</head>
+<body>
+  <main class="opportunity-page">
+    <nav aria-label="页面导航"><a href="/">投递前体检</a> <a href="/companies">企业目录</a> <a href="/profile">个人职业档案</a> <a href="/career/resumes">简历版本</a> <a href="/career/activity">投递记录与反馈</a></nav>
+    <header class="opportunity-header">
+      <div>
+        <h1>从档案找岗位</h1>
+        <p>先核对已有经历，再查看有来源、有依据的岗位推荐。</p>
+      </div>
+      <a href="#job-search">查看找岗入口</a>
+      <button data-launch-demo data-real-only type="button" class="secondary">演示档案</button>
+    </header>
+    <p id="career-progress" role="status" aria-live="polite"></p>
+    <section id="career-welcome" class="panel" hidden></section>
+    <section class="panel" aria-labelledby="career-import-title">
+      <div class="opportunity-section-header">
+        <div>
+          <h2 id="career-import-title">整理职业资料</h2>
+          <p class="muted" id="career-profile-count">正在读取本机档案…</p>
+        </div>
+        <a href="#career-projects">管理项目</a>
+      </div>
+      <form id="bc-upload-form" class="opportunity-upload" data-real-only>
+        <label for="bc-files">简历、项目文档或实习总结</label>
+        <input type="file" id="bc-files" accept=".pdf,.txt,.docx,.md,.markdown" multiple required>
+        <button type="submit">提取并审核</button>
+        <p class="muted">支持有文字层的 PDF、TXT、DOCX、Markdown。最多 8 份，单份 10 MB，总计 30 MB。资料保存在本机。</p>
+      </form>
+      <details data-real-only>
+        <summary>导入公开 GitHub 仓库或补充经历</summary>
+        <form id="bc-github-form">
+          <label for="bc-github">公开 GitHub 仓库链接</label>
+          <div class="inline"><input type="url" id="bc-github" maxlength="300" required placeholder="https://github.com/owner/repo"><button type="submit" class="secondary">读取仓库</button></div>
+          <p class="muted">仓库内容只用于解释技术实现，个人贡献可在下方补充。</p>
+        </form>
+        <form id="bc-text-form">
+          <label for="bc-note">用几句话补充一段经历</label>
+          <textarea id="bc-note" rows="3" maxlength="3000" required placeholder="例如，我做了什么、负责了哪一部分。"></textarea>
+          <button type="submit" class="secondary">提取待审核事实</button>
+        </form>
+      </details>
+      <div id="bc-drafts"></div>
+    </section>
+    <details id="career-projects" class="panel">
+      <summary>管理项目与证据</summary>
+      <div id="bc-project-list"></div>
+    </details>
+    <section id="bc-next-question" class="panel" aria-label="可选补充问题" hidden></section>
+    <div class="opportunity-entries" id="job-search">
+      <section class="panel" aria-labelledby="auto-search-title">
+        <h2 id="auto-search-title">根据我的档案找工作</h2>
+        <p class="muted">可先用已经确认的事实。系统会从多个可能方向寻找，最多推荐 10 条。</p>
+        <form id="bc-search-form">
+          <details class="opportunity-options">
+          <summary>设置方向与偏好（选填）</summary>
+          <fieldset id="bc-directions">
+            <legend>求职方向（留空则自动识别）</legend>
+          </fieldset>
+          <div class="opportunity-preferences">
+            <label for="bc-cities">意向城市<input type="text" id="bc-cities" maxlength="100" placeholder="深圳、北京"></label>
+            <label for="bc-type">岗位类型<select id="bc-type"><option value="">不限</option><option value="internship">实习</option><option value="full_time">全职</option></select></label>
+            <label for="bc-industry">意向行业<input type="text" id="bc-industry" maxlength="60"></label>
+            <label for="bc-salary">最低薪资偏好<input type="number" id="bc-salary" min="1" max="20000000" placeholder="金额（元）"></label>
+            <label for="bc-salary-unit">薪资单位<select id="bc-salary-unit"><option value="day">每天</option><option value="month">每月</option><option value="year">每年</option></select></label>
+            <label for="bc-degree">学历<select id="bc-degree"><option value="">待确认</option><option value="associate">专科</option><option value="bachelor">本科</option><option value="master">硕士</option><option value="doctor">博士</option></select></label>
+            <label for="bc-institution">院校背景<select id="bc-institution"><option value="">未填写</option><option value="general">普通本科</option><option value="non_key">双非</option><option value="211">211</option><option value="985">985</option><option value="double_first_class">双一流</option></select></label>
+            <label for="bc-degree-origin">学历取得地区<select id="bc-degree-origin"><option value="">未填写</option><option value="domestic">境内</option><option value="overseas">境外</option></select></label>
+            <label for="bc-major">专业<input id="bc-major" maxlength="80"></label>
+            <label for="bc-experience">相关工作年限<input type="number" id="bc-experience" min="0" max="60" placeholder="按你实际具备的工作年限填写"></label>
+            <label for="bc-year">毕业届次<input type="number" id="bc-year" min="2000" max="2100"></label>
+            <label for="bc-days">每周出勤<input type="number" id="bc-days" min="1" max="7"></label>
+            <label for="bc-months">可实习月数<input type="number" id="bc-months" min="1" max="36"></label>
+          </div>
+          <label for="bc-technology">技术方向（选填）</label>
+          <input type="text" id="bc-technology" maxlength="100" placeholder="逗号分隔">
+          </details>
+          <button type="submit">搜索匹配岗位</button>
+        </form>
+      </section>
+      <section class="panel" aria-labelledby="job-target-title">
+        <h2 id="job-target-title">我已经有目标岗位</h2>
+        <p class="muted">提交链接、粘贴 JD 或上传岗位说明，即可使用同一份职业档案核对。</p>
+        <form id="bc-target-form">
+          <label for="bc-job-url">公开岗位链接</label>
+          <input id="bc-job-url" type="url" maxlength="2048" placeholder="https://…">
+          <label for="bc-job-title">岗位名称（选填）</label>
+          <input id="bc-job-title" type="text" maxlength="160">
+          <label for="bc-jd">JD 原文</label>
+          <textarea id="bc-jd" rows="4" maxlength="16000"></textarea>
+          <label for="bc-jd-file">从文件读取 JD</label>
+          <input id="bc-jd-file" type="file" accept=".pdf,.txt,.docx,.md,.markdown">
+          <button type="submit">核对这个岗位</button>
+        </form>
+      </section>
+    </div>
+    <section id="bc-results" aria-labelledby="bc-results-title" hidden>
+      <h2 id="bc-results-title" tabindex="-1">岗位匹配</h2>
+      <p id="bc-search-explanation"></p>
+      <div id="bc-recommendations"></div>
+      <details id="bc-other-results" class="panel" hidden>
+        <summary>待验证、失效或有明确冲突的岗位</summary>
+        <div id="bc-excluded"></div>
+      </details>
+    </section>
+    <details id="bc-favorites" class="panel">
+      <summary>我的收藏</summary>
+      <div id="bc-saved-jobs"></div>
+    </details>
+  </main>
+</body>
+</html>

@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>企业目录 · Job Gap Agent</title>
+  <link rel="stylesheet" href="/assets/style.css">
+  <link rel="stylesheet" href="/assets/career.css">
+  <link rel="stylesheet" href="/assets/companies.css">
+  <script src="/assets/companies.js" defer></script>
+</head>
+<body>
+  <main class="opportunity-page company-page">
+    <nav aria-label="页面导航">
+      <a href="/">投递前体检</a><a href="/career">从档案找岗位</a><a href="/profile">个人职业档案</a>
+    </nav>
+    <header class="opportunity-header">
+      <div>
+        <h1>企业目录</h1>
+        <p>查找企业及已核验的招聘入口，查看实习与校招信息。</p>
+      </div>
+      <a href="/career">返回岗位搜索</a>
+    </header>
+    <form id="company-filters" class="panel" role="search" aria-label="搜索企业">
+      <label for="company-query">企业名称</label>
+      <input id="company-query" type="search" maxlength="80" placeholder="输入中文名或英文名">
+      <div class="company-filters">
+        <label for="company-industry">行业
+          <select id="company-industry"><option value="">全部行业</option></select>
+        </label>
+        <label for="company-category">企业类型
+          <select id="company-category"><option value="">全部企业类型</option></select>
+        </label>
+        <label for="company-market">企业分组
+          <select id="company-market">
+            <option value="">全部企业</option><option value="domestic">国内企业</option><option value="international">外企、合资与国际企业</option>
+          </select>
+        </label>
+        <label for="company-grade">来源等级
+          <select id="company-grade">
+            <option value="">全部等级</option><option value="S">S 级</option><option value="A">A 级</option><option value="B">B 级</option>
+          </select>
+        </label>
+        <label for="company-status">核验状态
+          <select id="company-status">
+            <option value="">全部状态</option><option value="verified">已核验</option><option value="pending">待验证（全部）</option>
+            <option value="needs_review">线索待确认</option><option value="no_career_page">未找到招聘入口</option>
+            <option value="inactive">招聘入口已失效</option><option value="rejected">来源不实</option>
+          </select>
+        </label>
+      </div>
+      <button type="reset" class="secondary">清除筛选</button>
+    </form>
+    <section aria-labelledby="company-results-title">
+      <div class="company-results-header">
+        <h2 id="company-results-title">企业列表</h2>
+        <p id="company-count" role="status">正在读取企业目录…</p>
+        <button id="company-retry" type="button" class="secondary" hidden>重新读取</button>
+      </div>
+      <div id="company-results" class="company-results"></div>
+      <div class="company-pages" id="company-pages" hidden aria-label="企业目录分页">
+        <button id="company-previous" type="button" class="secondary">上一页</button>
+        <button id="company-next" type="button" class="secondary">下一页</button>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

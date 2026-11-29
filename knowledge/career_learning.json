@@ -1,0 +1,120 @@
+{
+  "resources": [
+    {"id":"langchain-retrieval","title":"LangChain 检索架构指南","url":"https://docs.langchain.com/oss/python/langchain/retrieval","skills":["rag","vector-search","llm"],"kind":"官方指南"},
+    {"id":"langgraph-workflows","title":"LangGraph 工作流与 Agent","url":"https://docs.langchain.com/oss/python/langgraph/workflows-agents","skills":["agent-workflow","langgraph","llm"],"kind":"官方教程"},
+    {"id":"langsmith-evaluation","title":"LangSmith 评测概念","url":"https://docs.langchain.com/langsmith/evaluation-concepts","skills":["engineering-evals","llm"],"kind":"官方指南"},
+    {"id":"pgvector","title":"pgvector 向量相似度检索","url":"https://github.com/pgvector/pgvector","skills":["vector-search","postgresql"],"kind":"官方项目文档"},
+    {"id":"python-tutorial","title":"Python 官方教程","url":"https://docs.python.org/3/tutorial/","skills":["python"],"kind":"官方教程"},
+    {"id":"fastapi-tutorial","title":"FastAPI 使用教程","url":"https://fastapi.tiangolo.com/tutorial/","skills":["fastapi","api-development","backend"],"kind":"官方教程"},
+    {"id":"flask-tutorial","title":"Flask 项目教程","url":"https://flask.palletsprojects.com/en/stable/tutorial/","skills":["flask","api-development","backend"],"kind":"官方教程"},
+    {"id":"postgresql-sql","title":"PostgreSQL SQL 教程","url":"https://www.postgresql.org/docs/current/tutorial-sql.html","skills":["sql","postgresql","data-analysis"],"kind":"官方教程"},
+    {"id":"mysql-tutorial","title":"MySQL 8.4 官方教程","url":"https://dev.mysql.com/doc/refman/8.4/en/tutorial.html","skills":["mysql","sql"],"kind":"官方教程"},
+    {"id":"pandas-tutorials","title":"pandas 入门实践","url":"https://pandas.pydata.org/docs/getting_started/intro_tutorials/index.html","skills":["pandas","data-analysis","data-cleaning","etl","visualization"],"kind":"官方教程"},
+    {"id":"pytest-how-to","title":"pytest 实践指南","url":"https://docs.pytest.org/en/stable/how-to/index.html","skills":["pytest","automated-testing","test-development","engineering-evals"],"kind":"官方指南"},
+    {"id":"playwright-tests","title":"Playwright Python 测试插件","url":"https://playwright.dev/python/docs/test-runners","skills":["playwright","automated-testing","quality-assurance"],"kind":"官方指南"},
+    {"id":"analytics-funnel","title":"Google Analytics 漏斗探索","url":"https://support.google.com/analytics/answer/9327974","skills":["growth-analysis","product-operations","data-analysis"],"kind":"官方帮助"},
+    {"id":"govuk-user-research","title":"英国政府数字服务用户研究手册","url":"https://www.gov.uk/service-manual/user-research","skills":["user-research","requirements-analysis","product-operations"],"kind":"公共机构指南"},
+    {"id":"docker-get-started","title":"Docker 入门","url":"https://docs.docker.com/get-started/","skills":["docker","backend"],"kind":"官方教程"},
+    {"id":"redis-quick-start","title":"Redis 快速入门","url":"https://redis.io/docs/latest/develop/get-started/","skills":["redis"],"kind":"官方教程"},
+    {"id":"git-book","title":"Pro Git 教程","url":"https://git-scm.com/book/en/v2","skills":["git"],"kind":"官方教程"},
+    {"id":"java-tutorials","title":"Dev.java 通用教程","url":"https://dev.java/learn/","skills":["java"],"kind":"官方教程"},
+    {"id":"spring-rest","title":"Spring REST 服务实践","url":"https://spring.io/guides/gs/rest-service/","skills":["spring-boot","java","api-development"],"kind":"官方教程"},
+    {"id":"go-rest","title":"Go 与 Gin REST 服务教程","url":"https://go.dev/doc/tutorial/web-service-gin","skills":["go","api-development"],"kind":"官方教程"},
+    {"id":"kubernetes-basics","title":"Kubernetes 基础教程","url":"https://kubernetes.io/docs/tutorials/kubernetes-basics/","skills":["kubernetes"],"kind":"官方教程"},
+    {"id":"typescript-handbook","title":"TypeScript 手册","url":"https://www.typescriptlang.org/docs/handbook/intro.html","skills":["typescript"],"kind":"官方指南"},
+    {"id":"mdn-javascript","title":"MDN JavaScript 指南","url":"https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide","skills":["javascript"],"kind":"官方指南"},
+    {"id":"selenium-webdriver","title":"Selenium WebDriver 文档","url":"https://www.selenium.dev/documentation/webdriver/","skills":["selenium","automated-testing"],"kind":"官方文档"}
+  ],
+  "projects": [
+    {
+      "id":"traceable-rag",
+      "title":"带引用与评测的文档检索问答",
+      "skill_keys":["rag","vector-search","engineering-evals","llm"],
+      "stack":["Python","LangChain","pgvector","pytest"],
+      "features":["文档分段与来源定位","向量检索与引用","无证据拒答","离线可重复评测"],
+      "steps":["选取可公开使用的资料，建立有答案和无答案的测试问题。","实现分段索引、向量召回、引用定位和无命中分支。","比较检索与关键词基线，复核引用准确性并记录失败案例。"],
+      "proof":["提供可运行代码、评测集和实测召回率。","展示带原文引用的答案及至少一类失败案例和改进记录。"]
+    },
+    {
+      "id":"auditable-agent",
+      "title":"可恢复的 Agent 工作流",
+      "skill_keys":["langgraph","agent-workflow","engineering-evals","langchain"],
+      "stack":["Python","LangGraph","SQLite","pytest"],
+      "features":["定义状态与路由","输入校验","中断恢复","可复现失败回放"],
+      "steps":["将公开文档审核任务拆成输入核验、处理和人工复核节点。","加入持久化检查点、幂等标识与失败分支。","编写正常、重复、重启和异常输入的离线集成测试。"],
+      "proof":["提交状态图和可运行示例。","记录故障恢复前后的节点状态和测试结果。"]
+    },
+    {
+      "id":"backend-inventory",
+      "title":"库存 API 与一致性测试",
+      "skill_keys":["backend","api-development","fastapi","flask","postgresql","mysql","redis","docker"],
+      "stack":["Python","FastAPI 或 Flask","PostgreSQL","pytest"],
+      "features":["请求校验与事务","库存预留与释放","幂等键","并发和错误测试"],
+      "steps":["定义数据模型、接口和重复扣减的复现用例。","实现库存事务，明确失败后的回滚和错误响应。","用并发请求及故障测试验证不超卖，记录数据库与缓存的适用边界。"],
+      "proof":["提交接口契约、种子数据、测试及运行说明。","记录并发用例执行结果及事务边界。"]
+    },
+    {
+      "id":"spring-ticketing",
+      "title":"Spring Boot 工单服务",
+      "skill_keys":["java","spring-boot","mysql","api-development","backend"],
+      "stack":["Java","Spring Boot","MySQL","JUnit"],
+      "features":["工单状态机","查询与分页","输入校验","持久化与接口测试"],
+      "steps":["定义工单状态和 API 契约，列出不能接受的状态跳转。","实现创建和处理流程、分页查询与数据库约束。","执行真实数据库集成测试，记录并发更新或非法状态对应的响应。"],
+      "proof":["展示端到端测试、数据库约束和状态机图。","给出重复请求和非法状态转换的可复现输入及实际结果。"]
+    },
+    {
+      "id":"go-service",
+      "title":"Go 任务服务与请求追踪",
+      "skill_keys":["go","backend","api-development"],
+      "stack":["Go","Gin","Go testing","SQLite"],
+      "features":["请求解析","超时与取消","结构化日志","接口测试"],
+      "steps":["定义任务接口与状态，准备同一组有效、错误和超时请求。","实现处理流程、请求超时和可追踪的请求 ID。","通过 httptest 验证正常、取消、超时和错误分支。"],
+      "proof":["提交 API 契约、示例响应和可重复测试。","说明超时边界及一次实际故障的日志定位过程。"]
+    },
+    {
+      "id":"deployment-check",
+      "title":"可复现的本地集群部署",
+      "skill_keys":["docker","kubernetes","git"],
+      "stack":["Docker","本地 Kubernetes","Git"],
+      "features":["可重建的镜像","健康检查","滚动升级","发布回滚"],
+      "steps":["为已有示例应用写容器构建脚本，验证干净环境可运行。","在本地集群配置健康检查和版本更新，记录依赖和资源限制。","提交错误版本，验证如何识别故障和恢复，然后记录时间及限制。"],
+      "proof":["提供可运行的构建和部署配置。","展示上线、监控到异常、恢复到旧版本的可复现记录。"]
+    },
+    {
+      "id":"typed-state-ui",
+      "title":"带类型边界的任务看板",
+      "skill_keys":["typescript","javascript","git","automated-testing"],
+      "stack":["TypeScript 或 JavaScript","浏览器 Web API","Playwright"],
+      "features":["输入验证","任务状态和存储","加载失败与恢复","交互回归测试"],
+      "steps":["定义任务数据、状态转换和用户操作的验收例子。","实现页面与本地存储，处理无效数据、清空及刷新。","用端到端测试验证关键操作和异常分支。"],
+      "proof":["提供可运行页面、测试脚本和验收截图。","展示输入异常及刷新后状态仍一致的实际证据。"]
+    },
+    {
+      "id":"measurable-data-pipeline",
+      "title":"可复核的公开数据分析管道",
+      "skill_keys":["data-analysis","data-cleaning","sql","pandas","etl","visualization","excel","power-bi","tableau"],
+      "stack":["Python","pandas","SQL","CSV 或可视化工具"],
+      "features":["原始数据和指标口径","重复与异常检查","可再现的报表","数据结论与限制"],
+      "steps":["选择公开数据，写下清洗规则和至少两个指标口径。","使用 SQL 和 pandas 各实现一项交叉核对，并为关键转换添加测试。","输出一份图表或报表并记录数据偏差，保留运行步骤。"],
+      "proof":["提供数据来源、指标字典、查询和可复现报告。","用样本演示如何从结果追溯到原始数据。"]
+    },
+    {
+      "id":"product-funnel-review",
+      "title":"产品使用漏斗分析与迭代提案",
+      "skill_keys":["product-operations","requirements-analysis","competitor-analysis","user-research","growth-analysis","ab-testing","content-operations"],
+      "stack":["电子表格或 SQL","图表工具","用户研究访谈模板"],
+      "features":["定义事件与漏斗","访谈记录","提出并验证改进假设"],
+      "steps":["选取可公开演示的产品流程，写明事件、成功口径和样本背景。","使用公开或明确标为合成的数据找出流失点，必要时做自愿访谈。","形成可证伪的改进假设，定义实验方案与护栏指标。"],
+      "proof":["提交事件字典、脱敏研究记录和决策理由。","标明真实与模拟数据来源，以及方案当前的验证状态。"]
+    },
+    {
+      "id":"browser-test-suite",
+      "title":"关键业务路径的自动化回归测试",
+      "skill_keys":["pytest","playwright","automated-testing","test-development","quality-assurance","selenium","performance-testing"],
+      "stack":["Python","pytest","Playwright"],
+      "features":["测试数据隔离","正常与错误路径","日志和失败截图","稳定性复跑"],
+      "steps":["为本地示例应用定义关键路径、错误分支与不变量。","实现 API 和浏览器测试，隔离测试数据并保留失败证据。","重复运行记录不稳定用例的复现条件和修复效果。"],
+      "proof":["提供可独立运行的测试套件与报告。","展示一次明确失败在修复前后的记录。"]
+    }
+  ]
+}
