@@ -17,7 +17,8 @@ SEARCH_SCOPES = (
 OFFICIAL_DOMAINS = {scope.split('/')[0] for scope in SEARCH_SCOPES}
 JD_HEADING = re.compile(
     r'任职要求|岗位要求|职位要求|职责要求|任职资格|岗位职责|工作职责|职位描述'
-    r'|qualifications|responsibilities|\bjob (?:description|requirements?)\b', re.I,
+    r'|qualifications|responsibilities|\bjob (?:description|requirements?)\b'
+    r"|(?m:^[ \t]*what you(?:['’]ll| will) (?:do|bring)[ \t]*$)", re.I,
 )
 NOISE = re.compile(r'该职位已下线|职位已关闭|职位已失效|该岗位已结束招聘|no longer accepting applications|job is no longer available', re.I)
 BAIDU_TITLE = re.compile(r'(?m)^[ \t]*(?:#{1,6}[ \t]*)?([^\n#]{3,100}?[（(]J\d+[）)])[ \t]*$')

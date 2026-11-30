@@ -9,7 +9,8 @@ flowchart LR
     Browser["浏览器 · 本机 Flask"] --> Intake["导入文档、公开仓库或补充经历"]
     Intake --> Master[("SQLite · 职业事实、来源、修订")]
     Master -->|"已确认且有依据的事实"| Match["本机岗位匹配与硬条件核对"]
-    JobSources["官方招聘入口、公开搜索或用户提供的 JD"] --> Match
+    JobSources["官方招聘入口或用户提供的 JD · 无需 Key"] --> Match
+    Index["可选网页索引 · 只接收公开岗位词"] -->|候选链接| JobSources
     Match --> Jobs[("SQLite · JD 版本、收藏、投递、反馈")]
     Master --> Writer["LangGraph · 岗位简历生成与事实复核"]
     Jobs --> Writer
@@ -22,6 +23,8 @@ flowchart LR
 ```
 
 自动推荐使用有可追溯来源的职位正文，按已验证、待验证、失效与条件冲突呈现。岗位技术证据与学历、届次、地点、出勤或实习时长分别核对。实践、技能自述和不足以证明的相关经历使用不同权重。候选人缺少证据时，页面显示待确认或未体现。公开仓库的链接固定到 Git 提交，仓库资料可证明技术实现。个人贡献须由用户补述并确认。
+
+企业招聘入口的核验、职位状态和最近成功读取的 JD 分别记录。重新核验失败时，当前状态变为待核验，历史已验证 JD 仍可按版本查看。官方页面或接口确认关闭时，状态为失效。用户粘贴的 JD 可用于本机分析和简历定制，保留其手动提供的来源标记。
 
 职业档案中的 `profile_sources` 保存资料来源，`profile_facts` 和 `profile_fact_revisions` 保存事实与修订，`profile_evidence` 关联证据，`profile_project_facts` 关联项目和事实。岗位库的 `career_job_versions` 记录版本化 JD，`career_saved_jobs`、`career_applications` 和 `career_feedback` 保存用户操作。简历库的 `de_resume_series` 按岗位及 JD 版本区分简历，`de_resume_versions` 保存带事实及来源引用的草稿、审核版本和恢复版本，`de_growth_progress` 保存学习与实践进度。跨库引用在业务层检查，演示模式使用另一组三个 SQLite 文件。
 

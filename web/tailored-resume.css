@@ -40,3 +40,7 @@
 @media (max-width: 550px) {
   .tailor-panes { grid-template-columns: 1fr; }
 }
+
+#tailor-final-document { max-width: 860px; margin: 1.25rem auto; scroll-margin-top: 12px; }
+#tailor-final-pages { display: grid; gap: .85rem; }
+#tailor-final-pages img { display: block; width: 100%; height: auto; border: 1px solid #ccd7dd; border-radius: .4rem; }

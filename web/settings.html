@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>设置与使用帮助 · Job Gap Agent</title>
+  <link rel="stylesheet" href="/assets/style.css">
+  <script src="/assets/career-v1.js" defer></script>
+  <script src="/assets/settings.js" defer></script>
+</head>
+<body>
+  <main>
+    <nav aria-label="页面导航"><a href="/">返回工作台</a> · <a href="#help">新手教程</a> · <a href="#privacy">数据与隐私</a></nav>
+    <h1>设置与使用帮助</h1>
+    <section class="panel" aria-labelledby="model-title">
+      <h2 id="model-title">AI 模型配置</h2>
+      <p>DeepSeek · https://api.deepseek.com</p>
+      <p>使用你自己的账户额度。设置可选，职业档案、岗位核对和简历导出仍可直接使用。</p>
+      <form id="model-form">
+        <label>DeepSeek API Key <input id="model-key" type="password" maxlength="180"
+          autocomplete="new-password" spellcheck="false" placeholder="修改密钥时重新输入"></label>
+        <label>选择模型 <select id="model-name"><option value="deepseek-flash">deepseek-flash</option>
+          <option value="deepseek-v4-pro">deepseek-v4-pro</option></select></label>
+        <div class="actions">
+          <button type="submit">保存配置</button>
+          <button type="button" id="model-test" class="secondary">测试连接</button>
+          <button type="button" id="model-delete" class="secondary">删除配置</button>
+        </div>
+      </form>
+      <p id="model-state" role="status"></p>
+      <p id="model-message" role="status"></p>
+    </section>
+    <section class="panel" id="help" aria-labelledby="help-title">
+      <h2 id="help-title">新手使用教程</h2>
+      <p id="tutorial-progress"></p>
+      <label for="tutorial-step">选择步骤</label>
+      <select id="tutorial-step"></select>
+      <article id="tutorial-content"></article>
+      <div class="actions">
+        <button type="button" id="tutorial-next">完成这一步</button>
+        <button type="button" id="tutorial-skip" class="secondary">跳过教程</button>
+        <button type="button" id="tutorial-restart" class="secondary">从头查看</button>
+      </div>
+    </section>
+    <section class="panel" id="privacy" aria-labelledby="privacy-title">
+      <h2 id="privacy-title">数据与隐私</h2>
+      <p>设置保存在这台电脑的私有数据目录，使用本机文件权限保护。配置是明文文件，建议只在你自己的电脑和账户中使用。</p>
+      <p>连接测试只发送一句固定测试文本。手动开启 AI 建议时会发送页面说明的节选。基础档案、简历编辑和导出在本机完成。</p>
+      <p>简历管理中的原件保存是可选的。本机副本可移除，原文件与已确认事实保持独立。</p>
+    </section>
+  </main>
+</body>
+</html>

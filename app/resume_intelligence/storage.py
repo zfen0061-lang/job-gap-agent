@@ -2,6 +2,7 @@ import json
 import sqlite3
 from contextlib import closing, contextmanager
 from datetime import datetime, timezone
+from hashlib import sha256
 from pathlib import Path
 
 
@@ -32,8 +33,12 @@ SCHEMA = (
         updated_at TEXT NOT NULL,
         PRIMARY KEY(job_id, jd_version_id, kind, item_id)
     )''',
+    '''CREATE TABLE IF NOT EXISTS de_resume_originals (
+        digest TEXT PRIMARY KEY, filename TEXT NOT NULL, created_at TEXT NOT NULL, content BLOB NOT NULL
+    )''',
 )
-TABLES = {'de_resume_series', 'de_resume_versions', 'de_growth_progress'}
+LEGACY_TABLES = {'de_resume_series', 'de_resume_versions', 'de_growth_progress'}
+TABLES = LEGACY_TABLES | {'de_resume_originals'}
 
 
 class VersionNotFound(Exception):
@@ -73,7 +78,7 @@ class ResumeStore:
                 if write:
                     for statement in SCHEMA:
                         db.execute(statement)
-                yield db if write or tables == TABLES else None
+                yield db if write or LEGACY_TABLES <= tables else None
         except sqlite3.Error:
             raise RuntimeError('暂时无法读取或保存本机简历版本。') from None
 
@@ -83,6 +88,35 @@ class ResumeStore:
         if row is None:
             raise VersionNotFound('此简历版本不存在。')
         return row
+
+    def originals(self):
+        with self.connect() as db:
+            if not db or not db.execute("SELECT 1 FROM sqlite_master WHERE name='de_resume_originals'").fetchone():
+                return []
+            return [dict(row) for row in db.execute(
+                'SELECT digest,filename,created_at FROM de_resume_originals ORDER BY created_at DESC')]
+
+    def save_original(self, filename, content):
+        digest = sha256(content).hexdigest()
+        with self.connect(write=True) as db:
+            if not db.execute('SELECT 1 FROM de_resume_originals WHERE digest=?', (digest,)).fetchone():
+                if db.execute('SELECT COUNT(*) FROM de_resume_originals').fetchone()[0] >= 8:
+                    raise ValueError('最多保存 8 份原始简历副本，请先移除不再需要的副本。')
+                db.execute('INSERT INTO de_resume_originals VALUES (?,?,?,?)', (digest, filename, now(), content))
+        return digest
+
+    def original(self, digest):
+        with self.connect() as db:
+            if db and db.execute("SELECT 1 FROM sqlite_master WHERE name='de_resume_originals'").fetchone():
+                row = db.execute('SELECT filename,content FROM de_resume_originals WHERE digest=?', (digest,)).fetchone()
+                if row:
+                    return row['filename'], row['content']
+        raise VersionNotFound('没有找到这份原始简历副本。')
+
+    def delete_original(self, digest):
+        with self.connect(write=True) as db:
+            if not db.execute('DELETE FROM de_resume_originals WHERE digest=?', (digest,)).rowcount:
+                raise VersionNotFound('没有找到这份原始简历副本。')
 
     @staticmethod
     def _current(db, series_id):

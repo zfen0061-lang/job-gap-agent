@@ -1,0 +1,16 @@
+.diagnosis-controls, .diagnosis-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+#diagnosis-form details { margin: 12px 0; }
+#diagnosis-form .diagnosis-save { margin: 14px 0; }
+#diagnosis-status:empty { display: none; }
+#diagnosis-status { margin: 12px 0 0; }
+#diagnosis-result h2, #diagnosis-settings { scroll-margin-top: 18px; }
+.diagnosis-axis { min-width: 0; border: 1px solid #d8e2ea; border-radius: 8px; padding: 13px; overflow-wrap: anywhere; }
+.diagnosis-axis progress { display: block; width: 100%; accent-color: #174b68; margin: 6px 0; }
+.diagnosis-list { padding-left: 20px; }
+.diagnosis-list li { padding: 5px 0; overflow-wrap: anywhere; }
+#diagnosis-result blockquote { border-left: 3px solid #b5cbd8; padding: 4px 10px; margin: 5px 0; overflow-wrap: anywhere; }
+.diagnosis-entry { border-top: 1px solid #dbe3e0; margin-top: 10px; padding-top: 9px; }
+@media (max-width: 720px) {
+  .diagnosis-grid, .diagnosis-controls { grid-template-columns: 1fr; }
+  #diagnosis-form button { min-height: 44px; }
+}

@@ -1,0 +1,1418 @@
+{
+  "schema_version": 1,
+  "version": "3.0",
+  "groups": [
+    {
+      "id": "computing",
+      "label": "计算机与信息技术",
+      "fields": [
+        {
+          "name": "计算机",
+          "aliases": [
+            "计算机科学与技术",
+            "计算机类",
+            "Computer Science",
+            "Information Technology"
+          ],
+          "directions": [
+            "agent",
+            "backend",
+            "software",
+            "test"
+          ]
+        },
+        {
+          "name": "软件工程",
+          "aliases": [
+            "Software Engineering"
+          ],
+          "directions": [
+            "backend",
+            "software",
+            "test",
+            "product_ops"
+          ]
+        },
+        {
+          "name": "数据科学",
+          "aliases": [
+            "数据科学与大数据技术",
+            "Data Science",
+            "数据工程"
+          ],
+          "directions": [
+            "data",
+            "agent"
+          ]
+        },
+        {
+          "name": "信息系统",
+          "aliases": [
+            "信息管理与信息系统",
+            "Information Systems"
+          ],
+          "directions": [
+            "data",
+            "product_ops"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "finance",
+      "label": "金融与经济",
+      "fields": [
+        {
+          "name": "金融学",
+          "aliases": [
+            "金融工程",
+            "金融",
+            "Finance"
+          ],
+          "directions": [
+            "risk",
+            "investment"
+          ]
+        },
+        {
+          "name": "经济学",
+          "aliases": [
+            "经济与金融",
+            "Economics"
+          ],
+          "directions": [
+            "investment",
+            "risk",
+            "data"
+          ]
+        },
+        {
+          "name": "会计学",
+          "aliases": [
+            "会计",
+            "审计学",
+            "财务管理",
+            "Accounting",
+            "Auditing"
+          ],
+          "directions": [
+            "accounting",
+            "risk"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "media",
+      "label": "新闻传播与传媒",
+      "fields": [
+        {
+          "name": "新闻传播",
+          "aliases": [
+            "新闻学",
+            "传播学",
+            "传媒",
+            "Journalism",
+            "Communications"
+          ],
+          "directions": [
+            "content",
+            "brand",
+            "product_ops"
+          ]
+        },
+        {
+          "name": "广告学",
+          "aliases": [
+            "广告",
+            "数字媒体",
+            "Advertising",
+            "Digital Media"
+          ],
+          "directions": [
+            "brand",
+            "content",
+            "ux"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "engineering",
+      "label": "工程与制造",
+      "fields": [
+        {
+          "name": "机械工程",
+          "aliases": [
+            "机械设计制造及其自动化",
+            "Mechanical Engineering"
+          ],
+          "directions": [
+            "manufacturing",
+            "project_mgmt",
+            "logistics"
+          ]
+        },
+        {
+          "name": "自动化",
+          "aliases": [
+            "控制工程",
+            "Automation",
+            "Control Engineering"
+          ],
+          "directions": [
+            "automation",
+            "manufacturing",
+            "project_mgmt"
+          ]
+        },
+        {
+          "name": "电子工程",
+          "aliases": [
+            "电子信息工程",
+            "电气工程",
+            "Electrical Engineering"
+          ],
+          "directions": [
+            "automation",
+            "manufacturing"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "health",
+      "label": "医疗与生命科学",
+      "fields": [
+        {
+          "name": "临床医学",
+          "aliases": [
+            "医学",
+            "护理学",
+            "Clinical Medicine",
+            "Medicine",
+            "Nursing"
+          ],
+          "directions": [
+            "clinical"
+          ]
+        },
+        {
+          "name": "生物科学",
+          "aliases": [
+            "生物技术",
+            "生物工程",
+            "Biology",
+            "Biotechnology"
+          ],
+          "directions": [
+            "biomed",
+            "clinical"
+          ]
+        },
+        {
+          "name": "药学",
+          "aliases": [
+            "药理学",
+            "制药工程",
+            "Pharmacy",
+            "Pharmacology"
+          ],
+          "directions": [
+            "biomed",
+            "clinical"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "education",
+      "label": "教育与语言",
+      "fields": [
+        {
+          "name": "教育学",
+          "aliases": [
+            "学前教育",
+            "教育技术",
+            "Education"
+          ],
+          "directions": [
+            "teaching",
+            "content"
+          ]
+        },
+        {
+          "name": "英语",
+          "aliases": [
+            "商务英语",
+            "翻译",
+            "English Studies",
+            "Translation"
+          ],
+          "directions": [
+            "localization",
+            "trade",
+            "content"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "design",
+      "label": "设计与艺术",
+      "fields": [
+        {
+          "name": "视觉传达设计",
+          "aliases": [
+            "视觉设计",
+            "平面设计",
+            "Graphic Design",
+            "Visual Communication"
+          ],
+          "directions": [
+            "visual",
+            "brand",
+            "ux"
+          ]
+        },
+        {
+          "name": "工业设计",
+          "aliases": [
+            "交互设计",
+            "产品设计",
+            "Industrial Design",
+            "Interaction Design"
+          ],
+          "directions": [
+            "ux",
+            "visual"
+          ]
+        },
+        {
+          "name": "美术学",
+          "aliases": [
+            "数字媒体艺术",
+            "Fine Arts"
+          ],
+          "directions": [
+            "visual",
+            "ux"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "law",
+      "label": "法学与公共事务",
+      "fields": [
+        {
+          "name": "法学",
+          "aliases": [
+            "法律",
+            "Law",
+            "Legal Studies"
+          ],
+          "directions": [
+            "legal",
+            "public_affairs",
+            "risk"
+          ]
+        },
+        {
+          "name": "公共管理",
+          "aliases": [
+            "公共事业管理",
+            "政治学",
+            "Public Administration",
+            "Public Policy"
+          ],
+          "directions": [
+            "public_affairs",
+            "project_mgmt"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "management",
+      "label": "管理与人力资源",
+      "fields": [
+        {
+          "name": "人力资源管理",
+          "aliases": [
+            "劳动关系",
+            "Human Resource Management"
+          ],
+          "directions": [
+            "hr",
+            "project_mgmt"
+          ]
+        },
+        {
+          "name": "工商管理",
+          "aliases": [
+            "管理科学",
+            "Business Administration"
+          ],
+          "directions": [
+            "project_mgmt",
+            "hr",
+            "retail"
+          ]
+        },
+        {
+          "name": "市场营销",
+          "aliases": [
+            "Marketing"
+          ],
+          "directions": [
+            "brand",
+            "retail",
+            "trade"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "supply",
+      "label": "物流与国际贸易",
+      "fields": [
+        {
+          "name": "物流管理",
+          "aliases": [
+            "供应链管理",
+            "物流工程",
+            "Logistics",
+            "Supply Chain Management"
+          ],
+          "directions": [
+            "logistics",
+            "project_mgmt"
+          ]
+        },
+        {
+          "name": "国际经济与贸易",
+          "aliases": [
+            "国际贸易",
+            "国际商务",
+            "International Trade",
+            "International Business"
+          ],
+          "directions": [
+            "trade",
+            "logistics"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "built",
+      "label": "建筑与环境",
+      "fields": [
+        {
+          "name": "建筑学",
+          "aliases": [
+            "城乡规划",
+            "土木工程",
+            "Architecture",
+            "Civil Engineering"
+          ],
+          "directions": [
+            "architecture",
+            "project_mgmt"
+          ]
+        },
+        {
+          "name": "环境工程",
+          "aliases": [
+            "环境科学",
+            "Environmental Engineering",
+            "Environmental Science"
+          ],
+          "directions": [
+            "environment",
+            "project_mgmt"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "service",
+      "label": "旅游与服务业",
+      "fields": [
+        {
+          "name": "旅游管理",
+          "aliases": [
+            "酒店管理",
+            "会展经济与管理",
+            "Tourism Management",
+            "Hospitality Management"
+          ],
+          "directions": [
+            "hospitality",
+            "retail"
+          ]
+        },
+        {
+          "name": "零售管理",
+          "aliases": [
+            "服务管理",
+            "Retail Management",
+            "Service Management"
+          ],
+          "directions": [
+            "retail",
+            "hospitality"
+          ]
+        }
+      ]
+    }
+  ],
+  "roles": [
+    {
+      "id": "risk",
+      "label": "金融风控与合规",
+      "title_pattern": "风控|信用评估|风险管理|金融合规|Risk Analyst|Credit Risk|AML Analyst",
+      "query_en": "risk analyst",
+      "industries": [
+        "银行",
+        "基金与证券",
+        "金融服务",
+        "保险",
+        "金融科技"
+      ],
+      "skills": [
+        "信用评估",
+        "风险建模",
+        "反洗钱",
+        "风险监测"
+      ],
+      "tools": [
+        "Excel",
+        "SQL",
+        "SAS"
+      ],
+      "transferable": [
+        "数据分析",
+        "报告写作"
+      ],
+      "abilities": [
+        "证据记录",
+        "跨团队沟通",
+        "质量复核"
+      ],
+      "education_note": "参照 JD 中明确披露的学历、专业与职业资格",
+      "experience_note": "金融风控与合规相关作品、工作或实习原文可用于核对",
+      "project": "做一份合成信贷样本的风控策略评估",
+      "steps": [
+        "按时间切分样本",
+        "记录指标与误判",
+        "输出策略复盘和可复现文件"
+      ]
+    },
+    {
+      "id": "accounting",
+      "label": "财务与审计",
+      "title_pattern": "会计|审计|财务分析|财务专员|核算|Accountant|Audit|Finance Analyst",
+      "query_en": "financial reporting audit",
+      "industries": [
+        "银行",
+        "基金与证券",
+        "金融服务",
+        "专业服务",
+        "消费与零售"
+      ],
+      "skills": [
+        "财务报表",
+        "凭证审核",
+        "审计底稿",
+        "财务分析"
+      ],
+      "tools": [
+        "Excel",
+        "Power BI",
+        "财务软件"
+      ],
+      "transferable": [
+        "规则核对",
+        "数据分析"
+      ],
+      "abilities": [
+        "证据记录",
+        "跨团队沟通",
+        "质量复核"
+      ],
+      "education_note": "参照 JD 中明确披露的学历、专业与职业资格",
+      "experience_note": "财务与审计相关作品、工作或实习原文可用于核对",
+      "project": "用合成凭证完成一轮月末核对",
+      "steps": [
+        "建立科目和对账规则",
+        "标注异常记录",
+        "输出审计底稿与复核文档"
+      ]
+    },
+    {
+      "id": "investment",
+      "label": "投研与商业分析",
+      "title_pattern": "投研|投资研究|行业研究|投资分析|Investment Analyst|Equity Research|Business Analyst",
+      "query_en": "investment research analyst",
+      "industries": [
+        "基金与证券",
+        "银行",
+        "金融服务",
+        "咨询与人力资源"
+      ],
+      "skills": [
+        "行业研究",
+        "估值分析",
+        "财务报表",
+        "数据分析"
+      ],
+      "tools": [
+        "Excel",
+        "Python",
+        "SQL"
+      ],
+      "transferable": [
+        "报告写作",
+        "资料检索"
+      ],
+      "abilities": [
+        "证据记录",
+        "跨团队沟通",
+        "质量复核"
+      ],
+      "education_note": "参照 JD 中明确披露的学历、专业与职业资格",
+      "experience_note": "投研与商业分析相关作品、工作或实习原文可用于核对",
+      "project": "基于公开公司披露构建行业对比研究",
+      "steps": [
+        "选择可追溯披露",
+        "统一经营指标",
+        "输出带引用的敏感性分析"
+      ]
+    },
+    {
+      "id": "content",
+      "label": "内容与编辑",
+      "title_pattern": "内容运营|内容编辑|记者|文案|新媒体|采编|编辑实习|Content Editor|Editorial",
+      "query_en": "content editor media",
+      "industries": [
+        "传媒与娱乐",
+        "广告与品牌",
+        "游戏",
+        "教育与语言"
+      ],
+      "skills": [
+        "内容策划",
+        "文案写作",
+        "采访",
+        "内容运营",
+        "新闻采编"
+      ],
+      "tools": [
+        "剪映",
+        "Premiere",
+        "Excel"
+      ],
+      "transferable": [
+        "用户研究",
+        "数据分析"
+      ],
+      "abilities": [
+        "证据记录",
+        "跨团队沟通",
+        "质量复核"
+      ],
+      "education_note": "参照 JD 中明确披露的学历、专业与职业资格",
+      "experience_note": "内容与编辑相关作品、工作或实习原文可用于核对",
+      "project": "发布一套虚构栏目内容实验",
+      "steps": [
+        "定义受众与栏目",
+        "制作三篇原创样稿",
+        "根据合成数据写复盘"
+      ]
+    },
+    {
+      "id": "brand",
+      "label": "品牌、公关与市场",
+      "title_pattern": "品牌|广告|公关|市场策划|媒介|Brand|Public Relations|Marketing Campaign",
+      "query_en": "brand public relations",
+      "industries": [
+        "广告与品牌",
+        "传媒与娱乐",
+        "消费与零售",
+        "食品与日化"
+      ],
+      "skills": [
+        "品牌策划",
+        "媒介投放",
+        "舆情分析",
+        "传播策略"
+      ],
+      "tools": [
+        "Excel",
+        "Premiere",
+        "Photoshop"
+      ],
+      "transferable": [
+        "内容策划",
+        "项目管理"
+      ],
+      "abilities": [
+        "证据记录",
+        "跨团队沟通",
+        "质量复核"
+      ],
+      "education_note": "参照 JD 中明确披露的学历、专业与职业资格",
+      "experience_note": "品牌、公关与市场相关作品、工作或实习原文可用于核对",
+      "project": "为虚构消费品牌设计传播方案",
+      "steps": [
+        "列受众与沟通目标",
+        "制定投放及舆情预案",
+        "提供素材和复盘指标"
+      ]
+    },
+    {
+      "id": "manufacturing",
+      "label": "机械设计与工艺",
+      "title_pattern": "机械设计|结构设计|模具|机械研发|工艺工程|Mechanical Engineer|Process Engineer",
+      "query_en": "mechanical design manufacturing engineer",
+      "industries": [
+        "工程与制造",
+        "智能制造",
+        "汽车与交通",
+        "机器人",
+        "医疗器械与医疗服务"
+      ],
+      "skills": [
+        "机械设计",
+        "工艺设计",
+        "工程制图",
+        "结构分析",
+        "公差分析"
+      ],
+      "tools": [
+        "SolidWorks",
+        "AutoCAD",
+        "CATIA"
+      ],
+      "transferable": [
+        "质量控制",
+        "项目管理"
+      ],
+      "abilities": [
+        "证据记录",
+        "跨团队沟通",
+        "质量复核"
+      ],
+      "education_note": "参照 JD 中明确披露的学历、专业与职业资格",
+      "experience_note": "机械设计与工艺相关作品、工作或实习原文可用于核对",
+      "project": "设计一个可加工的工装夹具",
+      "steps": [
+        "约束尺寸和材料",
+        "交付 3D 模型及 2D 工程图",
+        "用公差检查记录设计取舍"
+      ]
+    },
+    {
+      "id": "automation",
+      "label": "自动化与质量",
+      "title_pattern": "自动化工程|自动化设备|设备调试|电气工程|质量工程|控制工程|Automation Engineer|Quality Engineer|Controls Engineer",
+      "query_en": "automation quality controls engineer",
+      "industries": [
+        "工程与制造",
+        "智能制造",
+        "机器人",
+        "环境与能源",
+        "汽车与交通"
+      ],
+      "skills": [
+        "电气控制",
+        "控制系统",
+        "质量控制",
+        "自动化调试",
+        "根因分析"
+      ],
+      "tools": [
+        "PLC",
+        "MATLAB",
+        "Minitab"
+      ],
+      "transferable": [
+        "工艺设计",
+        "项目管理"
+      ],
+      "abilities": [
+        "证据记录",
+        "跨团队沟通",
+        "质量复核"
+      ],
+      "education_note": "参照 JD 中明确披露的学历、专业与职业资格",
+      "experience_note": "自动化与质量相关作品、工作或实习原文可用于核对",
+      "project": "用模拟产线做控制和质量复盘",
+      "steps": [
+        "定义安全停机和质量阈值",
+        "验证故障状态",
+        "用日志证明故障定位过程"
+      ]
+    },
+    {
+      "id": "biomed",
+      "label": "生物医药研发",
+      "title_pattern": "生物研发|医学研发|药物研发|实验研究|生物信息|生物制药|Biology Research|Pharmaceutical Research|Bioinformatics",
+      "query_en": "biomedical research lab analyst",
+      "industries": [
+        "医药与生物科技",
+        "医疗器械与医疗服务"
+      ],
+      "skills": [
+        "实验设计",
+        "生物统计",
+        "实验记录",
+        "文献检索",
+        "生物信息分析"
+      ],
+      "tools": [
+        "R",
+        "SPSS",
+        "GraphPad Prism"
+      ],
+      "transferable": [
+        "数据分析",
+        "质量控制"
+      ],
+      "abilities": [
+        "证据记录",
+        "跨团队沟通",
+        "质量复核"
+      ],
+      "education_note": "参照 JD 中明确披露的学历、专业与职业资格",
+      "experience_note": "生物医药研发相关作品、工作或实习原文可用于核对",
+      "project": "用公开或合成实验表做实验设计和统计复盘",
+      "steps": [
+        "定义研究问题和偏倚控制",
+        "记录统计选择",
+        "提交可复现图表与实验日志"
+      ]
+    },
+    {
+      "id": "clinical",
+      "label": "临床运营与医学事务",
+      "title_pattern": "临床运营|临床协调|医学事务|药物警戒|临床数据|Clinical Research|Clinical Study|Clinical Site|Study Data|Medical Affairs|Medical Science Liaison|Pharmacovigilance",
+      "query_en": "clinical operations medical affairs",
+      "industries": [
+        "医药与生物科技",
+        "医疗器械与医疗服务"
+      ],
+      "skills": [
+        "临床试验协调",
+        "医学写作",
+        "药物警戒",
+        "临床数据管理",
+        "医学事务"
+      ],
+      "tools": [
+        "EDC",
+        "Excel",
+        "MedDRA"
+      ],
+      "transferable": [
+        "质量控制",
+        "文献检索"
+      ],
+      "abilities": [
+        "证据记录",
+        "跨团队沟通",
+        "质量复核"
+      ],
+      "education_note": "参照 JD 中明确披露的学历、专业与职业资格",
+      "experience_note": "临床运营与医学事务相关作品、工作或实习原文可用于核对",
+      "project": "制作虚构临床项目资料质检演练",
+      "steps": [
+        "设计合成的数据核对规则",
+        "记录缺失和冲突",
+        "输出质量核对表及说明"
+      ]
+    },
+    {
+      "id": "teaching",
+      "label": "教学与课程设计",
+      "title_pattern": "教学|教师|课程设计|教研|师资|Instructional Design|Teacher|Curriculum",
+      "query_en": "curriculum instructional design",
+      "industries": [
+        "教育与语言",
+        "教育科技",
+        "专业服务"
+      ],
+      "skills": [
+        "课程设计",
+        "教学评价",
+        "教案编写",
+        "学情分析"
+      ],
+      "tools": [
+        "Moodle",
+        "PPT",
+        "Excel"
+      ],
+      "transferable": [
+        "内容策划",
+        "报告写作"
+      ],
+      "abilities": [
+        "证据记录",
+        "跨团队沟通",
+        "质量复核"
+      ],
+      "education_note": "参照 JD 中明确披露的学历、专业与职业资格",
+      "experience_note": "教学与课程设计相关作品、工作或实习原文可用于核对",
+      "project": "开发一节面向成人学习者的示例课",
+      "steps": [
+        "定义学习目标",
+        "制作课件和测验",
+        "用合成答题记录评估课程"
+      ]
+    },
+    {
+      "id": "localization",
+      "label": "翻译与本地化",
+      "title_pattern": "翻译|本地化|语言服务|Localization|Translator|Translation",
+      "query_en": "translation localization",
+      "industries": [
+        "教育与语言",
+        "跨境电商",
+        "游戏",
+        "传媒与娱乐"
+      ],
+      "skills": [
+        "翻译",
+        "本地化",
+        "术语管理",
+        "语言质检"
+      ],
+      "tools": [
+        "Trados",
+        "memoQ",
+        "Excel"
+      ],
+      "transferable": [
+        "文案写作",
+        "资料检索"
+      ],
+      "abilities": [
+        "证据记录",
+        "跨团队沟通",
+        "质量复核"
+      ],
+      "education_note": "参照 JD 中明确披露的学历、专业与职业资格",
+      "experience_note": "翻译与本地化相关作品、工作或实习原文可用于核对",
+      "project": "本地化一个原创产品的双语帮助页",
+      "steps": [
+        "建立术语库",
+        "记录译法和上下文",
+        "用质检表证明一致性"
+      ]
+    },
+    {
+      "id": "ux",
+      "label": "用户体验与产品设计",
+      "title_pattern": "交互设计|产品设计|用户体验|UI设计|UX|UI Designer|Product Designer",
+      "query_en": "user experience product designer",
+      "industries": [
+        "设计与创意",
+        "互联网研发",
+        "软件服务",
+        "消费与零售"
+      ],
+      "skills": [
+        "用户研究",
+        "交互设计",
+        "可用性测试",
+        "信息架构"
+      ],
+      "tools": [
+        "Figma",
+        "Sketch",
+        "Adobe XD"
+      ],
+      "transferable": [
+        "数据分析",
+        "内容策划"
+      ],
+      "abilities": [
+        "证据记录",
+        "跨团队沟通",
+        "质量复核"
+      ],
+      "education_note": "参照 JD 中明确披露的学历、专业与职业资格",
+      "experience_note": "用户体验与产品设计相关作品、工作或实习原文可用于核对",
+      "project": "完成一个报名流程的交互重设计",
+      "steps": [
+        "构建用户旅程",
+        "制作可点击原型",
+        "记录模拟可用性测试"
+      ]
+    },
+    {
+      "id": "visual",
+      "label": "视觉设计与游戏美术",
+      "title_pattern": "视觉设计|视觉传达|平面设计|游戏美术|插画|Visual Designer|Graphic Designer|Game Artist",
+      "query_en": "visual design graphic design",
+      "industries": [
+        "设计与创意",
+        "广告与品牌",
+        "游戏",
+        "传媒与娱乐"
+      ],
+      "skills": [
+        "视觉设计",
+        "版式设计",
+        "插画",
+        "视觉规范"
+      ],
+      "tools": [
+        "Photoshop",
+        "Illustrator",
+        "Blender"
+      ],
+      "transferable": [
+        "品牌策划",
+        "内容策划"
+      ],
+      "abilities": [
+        "证据记录",
+        "跨团队沟通",
+        "质量复核"
+      ],
+      "education_note": "参照 JD 中明确披露的学历、专业与职业资格",
+      "experience_note": "视觉设计与游戏美术相关作品、工作或实习原文可用于核对",
+      "project": "制作一个虚构活动的视觉识别套件",
+      "steps": [
+        "制定配色和排版规范",
+        "制作海报及社交物料",
+        "附设计取舍和源文件"
+      ]
+    },
+    {
+      "id": "legal",
+      "label": "法律事务与合规",
+      "title_pattern": "法务|合规|律所|法律助理|律师助理|律师实习|Legal Counsel|Legal Intern|Paralegal",
+      "query_en": "legal assistant compliance",
+      "industries": [
+        "法律与公共事务",
+        "专业服务",
+        "银行",
+        "基金与证券",
+        "咨询与人力资源"
+      ],
+      "skills": [
+        "合同审查",
+        "法律检索",
+        "法规合规",
+        "尽职调查"
+      ],
+      "tools": [
+        "Excel",
+        "Word",
+        "威科先行"
+      ],
+      "transferable": [
+        "报告写作",
+        "规则核对"
+      ],
+      "abilities": [
+        "证据记录",
+        "跨团队沟通",
+        "质量复核"
+      ],
+      "education_note": "参照 JD 中明确披露的学历、专业与职业资格",
+      "experience_note": "法律事务与合规相关作品、工作或实习原文可用于核对",
+      "project": "对原创模拟合同做问题清单",
+      "steps": [
+        "给每条建议标出条款",
+        "记录事实假设与边界",
+        "输出修订对照及检索出处"
+      ]
+    },
+    {
+      "id": "public_affairs",
+      "label": "公共事务与政策研究",
+      "title_pattern": "公共事务|政府事务|政策研究|政策分析|公共关系|Public Affairs|Policy Analyst",
+      "query_en": "public affairs policy analyst",
+      "industries": [
+        "法律与公共事务",
+        "专业服务",
+        "教育与语言",
+        "环境与能源"
+      ],
+      "skills": [
+        "政策研究",
+        "公共沟通",
+        "政策分析",
+        "利益相关方分析"
+      ],
+      "tools": [
+        "Excel",
+        "Word",
+        "Power BI"
+      ],
+      "transferable": [
+        "报告写作",
+        "文献检索"
+      ],
+      "abilities": [
+        "证据记录",
+        "跨团队沟通",
+        "质量复核"
+      ],
+      "education_note": "参照 JD 中明确披露的学历、专业与职业资格",
+      "experience_note": "公共事务与政策研究相关作品、工作或实习原文可用于核对",
+      "project": "写一份公开政策变化的影响简报",
+      "steps": [
+        "选定公开政策",
+        "制作利害关系人图",
+        "注明引用与尚未验证的问题"
+      ]
+    },
+    {
+      "id": "hr",
+      "label": "人力资源与组织发展",
+      "title_pattern": "人力资源|招聘专员|HRBP|组织发展|人才发展|Talent Acquisition|Human Resources|Recruiter",
+      "query_en": "human resources talent acquisition",
+      "industries": [
+        "咨询与人力资源",
+        "专业服务",
+        "消费与零售",
+        "工程与制造"
+      ],
+      "skills": [
+        "招聘流程",
+        "组织发展",
+        "人才盘点",
+        "员工培训"
+      ],
+      "tools": [
+        "Excel",
+        "ATS",
+        "Power BI"
+      ],
+      "transferable": [
+        "数据分析",
+        "项目管理"
+      ],
+      "abilities": [
+        "证据记录",
+        "跨团队沟通",
+        "质量复核"
+      ],
+      "education_note": "参照 JD 中明确披露的学历、专业与职业资格",
+      "experience_note": "人力资源与组织发展相关作品、工作或实习原文可用于核对",
+      "project": "用合成招聘事件设计漏斗看板",
+      "steps": [
+        "定义阶段和字段",
+        "汇总耗时及转化",
+        "给出匿名样本复盘"
+      ]
+    },
+    {
+      "id": "project_mgmt",
+      "label": "项目管理与运营",
+      "title_pattern": "项目管理|项目助理|项目专员|PMO|项目协调|Project Coordinator|Project Manager",
+      "query_en": "project coordinator PMO",
+      "industries": [
+        "工程与制造",
+        "建筑与工程",
+        "咨询与人力资源",
+        "软件服务",
+        "物流与供应链"
+      ],
+      "skills": [
+        "项目管理",
+        "进度管理",
+        "风险登记",
+        "项目协调"
+      ],
+      "tools": [
+        "Excel",
+        "Jira",
+        "MS Project"
+      ],
+      "transferable": [
+        "数据分析",
+        "质量控制",
+        "工艺设计"
+      ],
+      "abilities": [
+        "证据记录",
+        "跨团队沟通",
+        "质量复核"
+      ],
+      "education_note": "参照 JD 中明确披露的学历、专业与职业资格",
+      "experience_note": "项目管理与运营相关作品、工作或实习原文可用于核对",
+      "project": "为一个虚构工程项目做交付控制",
+      "steps": [
+        "画依赖和里程碑",
+        "跟踪风险及变更",
+        "每周输出一份状态报告"
+      ]
+    },
+    {
+      "id": "logistics",
+      "label": "物流与供应链",
+      "title_pattern": "物流|供应链|采购|仓储|计划专员|Supply Chain|Logistics|Procurement",
+      "query_en": "supply chain logistics procurement",
+      "industries": [
+        "物流与供应链",
+        "工程与制造",
+        "消费与零售",
+        "跨境电商"
+      ],
+      "skills": [
+        "库存分析",
+        "供应链计划",
+        "采购管理",
+        "物流调度"
+      ],
+      "tools": [
+        "Excel",
+        "SQL",
+        "SAP"
+      ],
+      "transferable": [
+        "数据分析",
+        "质量控制"
+      ],
+      "abilities": [
+        "证据记录",
+        "跨团队沟通",
+        "质量复核"
+      ],
+      "education_note": "参照 JD 中明确披露的学历、专业与职业资格",
+      "experience_note": "物流与供应链相关作品、工作或实习原文可用于核对",
+      "project": "为模拟仓库评估库存与补货策略",
+      "steps": [
+        "建立安全库存指标",
+        "验证供应和需求波动",
+        "记录缺货率和复盘"
+      ]
+    },
+    {
+      "id": "trade",
+      "label": "海外运营与国际贸易",
+      "title_pattern": "海外市场|国际贸易|外贸|出口|跨境|海外运营|International Trade|Global Marketing|Export",
+      "query_en": "international trade global marketing",
+      "industries": [
+        "跨境电商",
+        "物流与供应链",
+        "消费与零售",
+        "广告与品牌"
+      ],
+      "skills": [
+        "跨境营销",
+        "国际贸易",
+        "贸易单证",
+        "海外运营"
+      ],
+      "tools": [
+        "Excel",
+        "CRM",
+        "Google Analytics"
+      ],
+      "transferable": [
+        "翻译",
+        "本地化",
+        "术语管理",
+        "文案写作"
+      ],
+      "abilities": [
+        "证据记录",
+        "跨团队沟通",
+        "质量复核"
+      ],
+      "education_note": "参照 JD 中明确披露的学历、专业与职业资格",
+      "experience_note": "海外运营与国际贸易相关作品、工作或实习原文可用于核对",
+      "project": "给虚构跨境产品做目标市场验证",
+      "steps": [
+        "制作双语产品页",
+        "对照运费与渠道",
+        "用合成漏斗做预算与复盘"
+      ]
+    },
+    {
+      "id": "architecture",
+      "label": "建筑与空间设计",
+      "title_pattern": "建筑设计|景观设计|城市规划|建筑工程|建筑师|Architectural Designer|BIM",
+      "query_en": "building architecture BIM",
+      "industries": [
+        "建筑与工程",
+        "设计与创意",
+        "工程与制造"
+      ],
+      "skills": [
+        "建筑设计",
+        "工程制图",
+        "施工图",
+        "BIM建模"
+      ],
+      "tools": [
+        "Revit",
+        "AutoCAD",
+        "SketchUp"
+      ],
+      "transferable": [
+        "项目管理",
+        "质量控制"
+      ],
+      "abilities": [
+        "证据记录",
+        "跨团队沟通",
+        "质量复核"
+      ],
+      "education_note": "参照 JD 中明确披露的学历、专业与职业资格",
+      "experience_note": "建筑与空间设计相关作品、工作或实习原文可用于核对",
+      "project": "为小型公共阅览室制作概念与施工图样",
+      "steps": [
+        "定义场地和消防假设",
+        "交付模型与图纸",
+        "标注待专业复核问题"
+      ]
+    },
+    {
+      "id": "environment",
+      "label": "环境与可持续发展",
+      "title_pattern": "环境工程|环境监测|环境评价|可持续|碳管理|Environmental Engineer|Sustainability",
+      "query_en": "environmental engineering sustainability",
+      "industries": [
+        "环境与能源",
+        "建筑与工程",
+        "工程与制造",
+        "专业服务"
+      ],
+      "skills": [
+        "环境监测",
+        "环境影响评价",
+        "碳核算",
+        "可持续报告"
+      ],
+      "tools": [
+        "Excel",
+        "ArcGIS",
+        "QGIS"
+      ],
+      "transferable": [
+        "数据分析",
+        "报告写作"
+      ],
+      "abilities": [
+        "证据记录",
+        "跨团队沟通",
+        "质量复核"
+      ],
+      "education_note": "参照 JD 中明确披露的学历、专业与职业资格",
+      "experience_note": "环境与可持续发展相关作品、工作或实习原文可用于核对",
+      "project": "用合成园区数据做排放和监测地图",
+      "steps": [
+        "定义时间与排放边界",
+        "清洗合成记录",
+        "附来源、计算表及异常结论"
+      ]
+    },
+    {
+      "id": "hospitality",
+      "label": "旅游与酒店服务",
+      "title_pattern": "酒店|旅游|前厅|客房|旅游运营|Hospitality|Guest Services|Hotel Operations|Front Office|Front Desk",
+      "query_en": "hotel operations tourism",
+      "industries": [
+        "餐饮与酒店",
+        "旅游与出行",
+        "消费与零售"
+      ],
+      "skills": [
+        "酒店运营",
+        "客户服务",
+        "旅游产品",
+        "投诉处理"
+      ],
+      "tools": [
+        "Excel",
+        "PMS",
+        "CRM"
+      ],
+      "transferable": [
+        "跨境营销",
+        "公共沟通"
+      ],
+      "abilities": [
+        "证据记录",
+        "跨团队沟通",
+        "质量复核"
+      ],
+      "education_note": "参照 JD 中明确披露的学历、专业与职业资格",
+      "experience_note": "旅游与酒店服务相关作品、工作或实习原文可用于核对",
+      "project": "为虚构酒店设计接待和投诉处理流程",
+      "steps": [
+        "设计服务触点",
+        "用模拟工单记录响应",
+        "以合成反馈复盘"
+      ]
+    },
+    {
+      "id": "retail",
+      "label": "零售与客户运营",
+      "title_pattern": "零售|门店|客户成功|客户运营|Retail|Customer Success|Store Operations",
+      "query_en": "retail customer operations",
+      "industries": [
+        "消费与零售",
+        "食品与日化",
+        "餐饮与酒店",
+        "软件服务"
+      ],
+      "skills": [
+        "门店运营",
+        "客户运营",
+        "销售分析",
+        "客户服务"
+      ],
+      "tools": [
+        "Excel",
+        "CRM",
+        "Power BI"
+      ],
+      "transferable": [
+        "数据分析",
+        "用户研究"
+      ],
+      "abilities": [
+        "证据记录",
+        "跨团队沟通",
+        "质量复核"
+      ],
+      "education_note": "参照 JD 中明确披露的学历、专业与职业资格",
+      "experience_note": "零售与客户运营相关作品、工作或实习原文可用于核对",
+      "project": "为模拟零售门店做客户流失复盘",
+      "steps": [
+        "汇总合成交易",
+        "定义顾客回访指标",
+        "交付运营看板与行动项"
+      ]
+    }
+  ],
+  "ranking": {
+    "v3.0": {
+      "skills": 25,
+      "experience": 20,
+      "major": 15,
+      "eligibility": 15,
+      "preferences": 15,
+      "growth": 10
+    },
+    "v3.0-practice": {
+      "skills": 25,
+      "experience": 30,
+      "major": 10,
+      "eligibility": 15,
+      "preferences": 10,
+      "growth": 10
+    }
+  }
+}

@@ -3,27 +3,88 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>投递前体检</title>
+  <meta name="theme-color" content="#edf2f6">
+  <title>职业工作台 · Job Gap Agent</title>
   <link rel="stylesheet" href="/assets/style.css">
+  <link rel="stylesheet" href="/assets/workbench.css">
   <script src="/assets/career-v1.js" defer></script>
+  <script src="/assets/workbench.js" defer></script>
   <script src="/assets/app.js" defer></script>
   <script src="/assets/resume-review.js" defer></script>
 </head>
 <body>
-  <main>
-    <header>
+  <a class="workspace-skip" href="#workspace">跳到工作台</a>
+  <main class="workspace-home">
+    <nav class="workspace-nav" aria-label="产品导航">
+      <a class="workspace-brand" aria-current="page" href="/"><span aria-hidden="true">JG</span> Job Gap Agent</a>
+      <div class="workspace-nav-links">
+        <a href="/settings">设置</a><a href="/settings#help">使用帮助</a>
+      </div>
+    </nav>
+    <div id="workspace">
+      <section class="workspace-lead" aria-labelledby="workspace-title">
+        <div>
+          <h1 id="workspace-title">职业工作台</h1>
+          <p id="workspace-summary" role="status" aria-live="polite">正在读取本机职业档案…</p>
+        </div>
+        <a class="workspace-primary" id="workspace-next" href="/career#career-import-title">导入职业资料</a>
+      </section>
+      <section id="career-welcome" class="panel" hidden></section>
+      <nav class="workspace-panes workspace-quick-links" aria-label="开始求职">
+        <a class="workspace-card" href="/career#career-import-title"><strong>我的职业档案</strong><span>上传资料，确认经历</span></a>
+        <a class="workspace-card" href="/career#job-search"><strong>发现适合我的岗位</strong><span>搜索官网，核对岗位条件</span></a>
+        <a class="workspace-card" href="/career/resumes"><strong>定制我的简历</strong><span>查看原件，按岗位生成和导出</span></a>
+        <a class="workspace-card" href="/career/diagnosis"><strong>我的求职竞争力</strong><span>先看有依据的分项，再补资料</span></a>
+      </nav>
+      <details class="panel"><summary>查看最近的推荐与投递</summary><div class="workspace-panes">
+        <section class="workspace-card" aria-labelledby="workspace-profile-title">
+          <h2 id="workspace-profile-title">我的职业画像</h2>
+          <p id="workspace-profile">导入简历或项目资料后，确认希望用于匹配的经历。</p>
+          <label for="workspace-completeness">事实审核进度</label>
+          <progress id="workspace-completeness" value="0" max="1"></progress>
+          <p id="workspace-facts" class="muted"></p>
+          <h3>求职方向</h3>
+          <ul id="workspace-directions" class="workspace-directions"></ul>
+          <a href="/career#career-import-title">导入资料与调整方向</a>
+        </section>
+        <section class="workspace-card" aria-labelledby="workspace-jobs-title">
+          <h2 id="workspace-jobs-title">推荐岗位</h2>
+          <div class="workspace-strategies" aria-label="最近核验的岗位快照">
+            <a href="/career?strategy=match#job-search"><strong id="workspace-match">0</strong>匹配机会</a>
+            <a href="/career?strategy=stretch#job-search"><strong id="workspace-stretch">0</strong>冲刺机会</a>
+            <a href="/career?strategy=expand#job-search"><strong id="workspace-expand">0</strong>拓展机会</a>
+          </div>
+          <div id="workspace-jobs"><p class="muted">搜索后可回看已核验岗位的快照。</p></div>
+        </section>
+        <section class="workspace-card workspace-small" aria-labelledby="workspace-companies-title">
+          <h2 id="workspace-companies-title">企业资源</h2>
+          <p id="workspace-companies"></p>
+          <a href="/companies">按行业浏览招聘入口</a>
+        </section>
+        <section class="workspace-card workspace-small" aria-labelledby="workspace-progress-title">
+          <h2 id="workspace-progress-title">求职进度</h2>
+          <p id="workspace-progress">收藏与投递记录保存在本机。</p>
+          <a href="/career/activity">管理投递</a>
+        </section>
+        <section class="workspace-card workspace-small" aria-labelledby="workspace-growth-title">
+          <h2 id="workspace-growth-title">能力提升</h2>
+          <p>对照目标 JD 查看可迁移能力、证据缺口和补强项目。</p>
+          <a href="/career/diagnosis">生成竞争力诊断与提升计划</a>
+        </section>
+      </div></details>
+    </div>
+    <details class="panel"><summary>打开快速投递体检</summary>
+    <header id="quick-check">
       <div>
         <h1>投递前体检</h1>
-        <p>按简历推荐岗位，或检查一个具体岗位并生成定制简历。</p>
+        <p>使用 DeepSeek 做快速体检，也可以打开离线样例。日常岗位核对与定制无需密钥，进入职业工作台即可。</p>
       </div>
       <div class="actions">
         <a href="/career">从档案找岗位</a>
-        <a href="/companies">企业目录</a>
         <a href="/profile">个人职业档案</a>
         <button type="button" id="demo" class="secondary">试用离线样例</button>
       </div>
     </header>
-    <section id="career-welcome" class="panel" hidden></section>
     <form id="analysis">
       <div class="inputs">
         <section class="panel">
@@ -121,6 +182,7 @@
         <p id="export-status" role="status" aria-live="polite"></p>
       </div>
     </section>
+    </details>
   </main>
 </body>
 </html>

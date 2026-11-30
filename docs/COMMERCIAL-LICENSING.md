@@ -2,7 +2,7 @@
 
 ## Community Edition
 
-Job Gap Agent V2.1 的社区源码按 PolyForm Noncommercial License 1.0.0 发布。符合条款的个人学习、研究、非商业使用、修改和分发依照许可证办理。许可证也明确列有特定组织的许可用途。 [完整许可证](../LICENSE)
+Job Gap Agent 社区版源码按 PolyForm Noncommercial License 1.0.0 发布。符合条款的个人学习、研究、非商业使用、修改和分发依照许可证办理。许可证也明确列有特定组织的许可用途。 [完整许可证](../LICENSE)
 
 ## Commercial licensing
 

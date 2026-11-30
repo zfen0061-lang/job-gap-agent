@@ -11,6 +11,8 @@
 .opportunity-preferences { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px 10px; }
 .opportunity-page fieldset { border: 1px solid #dbe3e0; border-radius: 8px; margin: 8px 0; padding: 5px 10px 10px; display: flex; flex-wrap: wrap; gap: 4px 12px; }
 .opportunity-page fieldset label { margin-top: 2px; }
+.opportunity-page fieldset details { width: 100%; }
+.opportunity-page fieldset details label { display: inline-flex; flex-direction: row-reverse; align-items: center; gap: 6px; margin-right: 14px; }
 .opportunity-page legend { font-size: .88rem; padding: 0 4px; }
 .opportunity-page input[type="checkbox"] { accent-color: #12463c; }
 .opportunity-draft, .opportunity-project, .opportunity-card { margin-top: 10px; }
@@ -26,6 +28,22 @@
 .opportunity-scores { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px 9px; margin: 5px 0 10px; }
 .opportunity-scores div { padding: 7px 8px; background: #f3f6f5; border-radius: 5px; font-size: .86rem; }
 .opportunity-scores dd { margin: 3px 0 0; font-weight: 650; }
+.career-portrait h3 { margin-top: 18px; margin-bottom: 5px; }
+#career-portrait-facts { margin-top: 10px; }
+.career-portrait details { margin: 6px 0; overflow-wrap: anywhere; }
+.career-direction-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr)); gap: 10px; margin: 12px 0; }
+.career-direction { padding: 12px; border: 1px solid #d5e4dd; border-radius: 9px; background-color: #f5f9f7; }
+.career-direction h4 { margin: 0; }
+.career-direction p { margin: 5px 0 10px; }
+.career-direction .actions { flex-wrap: wrap; }
+.career-direction button { font-size: .85rem; padding: 5px 9px; }
+.career-portrait ul { padding-left: 22px; }
+.strategy-filters:not([hidden]) { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.strategy-filters button[aria-pressed="true"] { background: #153e56; color: white; border-color: #153e56; }
+.application-strategy { margin: 10px 0; padding: 9px 12px; background: #ebf3f8; border-radius: 8px; color: #18394f; }
+.application-strategy p { margin: 4px 0 0; }
+#bc-strategy-count:empty { display: none; }
+@media (max-width: 730px) { .strategy-filters button { min-height: 44px; } }
 #career-progress:empty { display: none; }
 #career-progress { background: #edf5ef; color: #12473b; padding: 9px 12px; border-radius: 6px; }
 #career-progress.danger { background: #fdf0ed; color: #8f3b2f; }

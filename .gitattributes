@@ -1,3 +1,4 @@
 *.pdf binary
 *.docx binary
 *.gif binary
+data/company_registry.json text eol=lf

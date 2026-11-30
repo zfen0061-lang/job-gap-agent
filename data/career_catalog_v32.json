@@ -1,0 +1,595 @@
+{
+  "fields": {
+    "built": [
+      {
+        "name": "城乡规划",
+        "aliases": [
+          "城市规划",
+          "Urban Planning"
+        ],
+        "directions": [
+          "land_use",
+          "architecture"
+        ]
+      }
+    ],
+    "health": [
+      {
+        "name": "医学信息",
+        "aliases": [
+          "医学信息学",
+          "Health Informatics"
+        ],
+        "directions": [
+          "medical_information",
+          "clinical"
+        ]
+      }
+    ],
+    "engineering": [
+      {
+        "name": "机械与自动化",
+        "aliases": [
+          "Mechatronics"
+        ],
+        "directions": [
+          "automation",
+          "manufacturing",
+          "logistics",
+          "tech_support"
+        ]
+      }
+    ]
+  },
+  "groups": [
+    {
+      "id": "electronics",
+      "label": "电子与通信工程",
+      "fields": [
+        {
+          "name": "通信工程",
+          "aliases": [
+            "电信工程",
+            "Telecommunications"
+          ],
+          "directions": [
+            "tech_support",
+            "automation"
+          ]
+        },
+        {
+          "name": "电子信息工程",
+          "aliases": [
+            "电子信息",
+            "Electronics Engineering"
+          ],
+          "directions": [
+            "automation",
+            "tech_support"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "accounting_finance",
+      "label": "会计与财务",
+      "fields": [
+        {
+          "name": "审计",
+          "aliases": [
+            "审计学",
+            "Auditing"
+          ],
+          "directions": [
+            "accounting"
+          ]
+        },
+        {
+          "name": "财务管理",
+          "aliases": [
+            "Financial Management"
+          ],
+          "directions": [
+            "accounting",
+            "risk"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "marketing_ads",
+      "label": "市场营销与广告",
+      "fields": [
+        {
+          "name": "广告与市场",
+          "aliases": [
+            "广告策划",
+            "Marketing and Advertising"
+          ],
+          "directions": [
+            "brand",
+            "product_ops"
+          ]
+        },
+        {
+          "name": "数字媒体",
+          "aliases": [
+            "数字媒体艺术",
+            "Digital Media",
+            "数字传媒"
+          ],
+          "directions": [
+            "visual",
+            "content",
+            "ux"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "international_business",
+      "label": "工商管理与国际商务",
+      "fields": [
+        {
+          "name": "国际商务",
+          "aliases": [
+            "International Business"
+          ],
+          "directions": [
+            "trade",
+            "logistics",
+            "project_mgmt"
+          ]
+        },
+        {
+          "name": "公共管理",
+          "aliases": [
+            "Public Administration"
+          ],
+          "directions": [
+            "public_affairs",
+            "hr"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "math_stats",
+      "label": "数学与统计",
+      "fields": [
+        {
+          "name": "数学",
+          "aliases": [
+            "应用数学",
+            "Mathematics"
+          ],
+          "directions": [
+            "analytics_stats",
+            "data",
+            "research_support"
+          ]
+        },
+        {
+          "name": "统计学",
+          "aliases": [
+            "应用统计",
+            "Statistics",
+            "Biostatistics"
+          ],
+          "directions": [
+            "analytics_stats",
+            "risk",
+            "data"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "physics_chemistry",
+      "label": "物理与化学",
+      "fields": [
+        {
+          "name": "物理学",
+          "aliases": [
+            "应用物理",
+            "Physics"
+          ],
+          "directions": [
+            "scientific_testing",
+            "research_support"
+          ]
+        },
+        {
+          "name": "化学",
+          "aliases": [
+            "应用化学",
+            "Chemistry"
+          ],
+          "directions": [
+            "scientific_testing",
+            "quality_food"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "social_science",
+      "label": "心理学与社会学",
+      "fields": [
+        {
+          "name": "心理学",
+          "aliases": [
+            "应用心理学",
+            "Psychology"
+          ],
+          "directions": [
+            "ux",
+            "research_support",
+            "hr"
+          ]
+        },
+        {
+          "name": "社会学",
+          "aliases": [
+            "社会工作",
+            "Sociology"
+          ],
+          "directions": [
+            "research_support",
+            "analytics_stats",
+            "public_affairs"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "humanities",
+      "label": "历史与哲学",
+      "fields": [
+        {
+          "name": "历史学",
+          "aliases": [
+            "历史专业",
+            "History"
+          ],
+          "directions": [
+            "research_support",
+            "content",
+            "teaching",
+            "ux"
+          ]
+        },
+        {
+          "name": "哲学",
+          "aliases": [
+            "Philosophy"
+          ],
+          "directions": [
+            "research_support",
+            "public_affairs",
+            "content"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "agrifood",
+      "label": "农林、食品与材料",
+      "fields": [
+        {
+          "name": "农业与林业",
+          "aliases": [
+            "农学",
+            "林学",
+            "Agriculture",
+            "Forestry"
+          ],
+          "directions": [
+            "land_use",
+            "quality_food"
+          ]
+        },
+        {
+          "name": "食品科学",
+          "aliases": [
+            "食品科学与工程",
+            "Food Science"
+          ],
+          "directions": [
+            "quality_food",
+            "scientific_testing"
+          ]
+        },
+        {
+          "name": "材料科学",
+          "aliases": [
+            "材料工程",
+            "Materials Science"
+          ],
+          "directions": [
+            "scientific_testing",
+            "automation"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sports",
+      "label": "体育与休闲管理",
+      "fields": [
+        {
+          "name": "体育教育",
+          "aliases": [
+            "体育学",
+            "Physical Education",
+            "Sports Management"
+          ],
+          "directions": [
+            "training_services",
+            "teaching"
+          ]
+        },
+        {
+          "name": "休闲服务与体育运营",
+          "aliases": [
+            "体育运营",
+            "休闲体育",
+            "Leisure Management"
+          ],
+          "directions": [
+            "training_services",
+            "hospitality"
+          ]
+        }
+      ]
+    }
+  ],
+  "roles": [
+    {
+      "id": "tech_support",
+      "label": "技术支持与实施",
+      "title_pattern": "技术支持|软件实施|系统实施|信息运维|Technical Support|Implementation Specialist",
+      "query_en": "technical support implementation",
+      "industries": [
+        "软件服务",
+        "通信",
+        "智能硬件",
+        "教育科技"
+      ],
+      "skills": [
+        "系统部署",
+        "故障排查",
+        "客户培训"
+      ],
+      "tools": [
+        "Linux",
+        "SQL",
+        "工单系统"
+      ],
+      "transferable": [
+        "自动化测试",
+        "文档写作"
+      ],
+      "project": "部署一个可复现的工单与知识库工作台",
+      "steps": [
+        "选择公开样例，列出目标岗位需要证明的能力",
+        "完成同类实操并保存原始过程",
+        "用可复现结果和反馈修订交付物"
+      ]
+    },
+    {
+      "id": "research_support",
+      "label": "资料研究与研究助理",
+      "title_pattern": "研究助理|资料研究|档案研究|史料整理|Research Assistant|Research Associate",
+      "query_en": "research assistant knowledge research",
+      "industries": [
+        "教育与语言",
+        "传媒与娱乐",
+        "专业服务",
+        "咨询与人力资源"
+      ],
+      "skills": [
+        "资料研究",
+        "档案整理",
+        "来源核验"
+      ],
+      "tools": [
+        "Zotero",
+        "Excel"
+      ],
+      "transferable": [
+        "文案写作",
+        "用户研究"
+      ],
+      "project": "建立一个带来源和取舍记录的专题资料库",
+      "steps": [
+        "选择公开样例，列出目标岗位需要证明的能力",
+        "完成同类实操并保存原始过程",
+        "用可复现结果和反馈修订交付物"
+      ]
+    },
+    {
+      "id": "analytics_stats",
+      "label": "统计与调查分析",
+      "title_pattern": "统计分析|调查研究|生物统计|Statistical Analyst|Survey Research|Statistician",
+      "query_en": "statistical analyst survey research",
+      "industries": [
+        "金融服务",
+        "咨询与人力资源",
+        "医疗器械与医疗服务",
+        "数据服务"
+      ],
+      "skills": [
+        "统计分析",
+        "抽样设计",
+        "回归分析"
+      ],
+      "tools": [
+        "R",
+        "Python",
+        "SPSS"
+      ],
+      "transferable": [
+        "数据分析"
+      ],
+      "project": "复现一次公开调查的抽样与统计报告",
+      "steps": [
+        "选择公开样例，列出目标岗位需要证明的能力",
+        "完成同类实操并保存原始过程",
+        "用可复现结果和反馈修订交付物"
+      ]
+    },
+    {
+      "id": "scientific_testing",
+      "label": "实验与材料检测",
+      "title_pattern": "材料检测|理化检测|化学分析|物理测试|Materials Engineer|Lab Technician|Analytical Chemist",
+      "query_en": "material testing analytical laboratory",
+      "industries": [
+        "工程与制造",
+        "医药与生物科技",
+        "环境与能源",
+        "食品与日化"
+      ],
+      "skills": [
+        "材料表征",
+        "实验记录",
+        "质量检测"
+      ],
+      "tools": [
+        "Origin",
+        "Excel"
+      ],
+      "transferable": [
+        "实验设计",
+        "质量控制"
+      ],
+      "project": "完成一份公开材料检测数据的质控与对照报告",
+      "steps": [
+        "选择公开样例，列出目标岗位需要证明的能力",
+        "完成同类实操并保存原始过程",
+        "用可复现结果和反馈修订交付物"
+      ]
+    },
+    {
+      "id": "quality_food",
+      "label": "食品与供应质量",
+      "title_pattern": "食品质量|食品检测|食安|质量审核|Food Safety|Quality Assurance",
+      "query_en": "food safety quality assurance",
+      "industries": [
+        "食品与日化",
+        "消费与零售",
+        "工程与制造"
+      ],
+      "skills": [
+        "食品安全",
+        "质量追溯",
+        "供应商评估"
+      ],
+      "tools": [
+        "HACCP",
+        "Excel"
+      ],
+      "transferable": [
+        "质量控制",
+        "库存分析"
+      ],
+      "project": "做一个由原料批次追溯到异常处理的模拟案例",
+      "steps": [
+        "选择公开样例，列出目标岗位需要证明的能力",
+        "完成同类实操并保存原始过程",
+        "用可复现结果和反馈修订交付物"
+      ]
+    },
+    {
+      "id": "land_use",
+      "label": "空间规划与环境监测",
+      "title_pattern": "城乡规划|空间规划|地理信息|环境监测|Urban Planner|GIS Analyst|Environmental Monitoring",
+      "query_en": "GIS urban planning Environmental Monitoring",
+      "industries": [
+        "建筑与工程",
+        "环境与能源",
+        "工程与制造"
+      ],
+      "skills": [
+        "空间分析",
+        "环境监测",
+        "规划制图"
+      ],
+      "tools": [
+        "GIS",
+        "QGIS",
+        "AutoCAD"
+      ],
+      "transferable": [
+        "环境评估",
+        "数据分析"
+      ],
+      "project": "基于公开地图完成一次环境或公共设施选址评估",
+      "steps": [
+        "选择公开样例，列出目标岗位需要证明的能力",
+        "完成同类实操并保存原始过程",
+        "用可复现结果和反馈修订交付物"
+      ]
+    },
+    {
+      "id": "medical_information",
+      "label": "医学信息与医疗运营",
+      "title_pattern": "医学信息|医疗运营|医药市场|医院运营|Medical Information|Healthcare Operations",
+      "query_en": "medical information healthcare operations",
+      "industries": [
+        "医疗器械与医疗服务",
+        "医药与生物科技"
+      ],
+      "skills": [
+        "医学信息",
+        "文献评估",
+        "医疗运营"
+      ],
+      "tools": [
+        "PubMed",
+        "Excel"
+      ],
+      "transferable": [
+        "临床数据管理",
+        "统计分析"
+      ],
+      "project": "整理一份基于公开材料的医学信息工作样例",
+      "steps": [
+        "选择公开样例，列出目标岗位需要证明的能力",
+        "完成同类实操并保存原始过程",
+        "用可复现结果和反馈修订交付物"
+      ]
+    },
+    {
+      "id": "training_services",
+      "label": "体育活动与培训服务",
+      "title_pattern": "体育运营|体育活动|课程运营|培训助理|Sports Coordinator|Training Coordinator",
+      "query_en": "sport event training coordinator",
+      "industries": [
+        "旅游与出行",
+        "教育与语言",
+        "餐饮与酒店",
+        "传媒与娱乐"
+      ],
+      "skills": [
+        "体育活动",
+        "活动执行",
+        "教学设计"
+      ],
+      "tools": [
+        "Excel",
+        "问卷工具"
+      ],
+      "transferable": [
+        "活动策划",
+        "客户服务"
+      ],
+      "project": "设计并评价一次面向初学者的线下活动",
+      "steps": [
+        "选择公开样例，列出目标岗位需要证明的能力",
+        "完成同类实操并保存原始过程",
+        "用可复现结果和反馈修订交付物"
+      ]
+    }
+  ]
+}

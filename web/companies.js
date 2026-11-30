@@ -3,9 +3,13 @@
 const categories = {
   top_tech: "头部互联网与科技",
   established_software: "中大型互联网与软件",
+  software_services: "软件与企业服务",
   ai_robotics: "AI、独角兽与机器人",
   growth_tech: "中小型科技与成长企业",
   international: "外企、合资与国际科技",
+  finance: "金融机构", consumer: "消费与零售", media: "传媒与创意",
+  industrial: "工程制造", health: "医药与医疗", professional: "专业机构",
+  logistics: "物流与供应链", travel: "酒店与旅游", built: "建筑与环境",
 };
 const unverified = {
   needs_review: "待验证",
@@ -13,7 +17,7 @@ const unverified = {
   inactive: "招聘入口已失效",
   rejected: "来源不实",
 };
-const fields = ["industry", "category", "market", "grade", "status"];
+const fields = ["industry", "category", "market", "country_or_region", "grade", "status"];
 const perPage = 24;
 const $ = (id) => document.getElementById("company-" + id);
 const normalize = (text) => text.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
@@ -46,7 +50,14 @@ function companyCard(company) {
   const skills = element("dl", "", "company-details");
   skills.append(element("dt", "实习"), element("dd", capability(company.internship)),
     element("dt", "校招"), element("dd", capability(company.campus)));
-  card.append(head, element("p", company.industry + " · " + (categories[company.category] || company.category), "muted"), skills);
+  const profile = [company.industry, company.company_type || categories[company.category] || company.category,
+    company.country_or_region].filter(Boolean);
+  card.append(head, element("p", profile.join(" · "), "muted"), skills);
+  const audit = [];
+  if (company.entry_access === "restricted") audit.push("官方入口 · 自动访问受限");
+  if (company.jd_readability === "read") audit.push("已抽检职位正文");
+  if (company.identity_verification === "unconfirmed") audit.push("企业身份待复核");
+  if (audit.length) card.append(element("p", audit.join(" · "), "muted"));
   if (verified) {
     const links = element("ul", "", "company-links");
     const seen = new Set();
@@ -90,6 +101,13 @@ function render() {
 
 function updateFilters() {
   page = 0;
+  const url = new URL(location.href);
+  for (const field of ["query", ...fields]) {
+    const value = $(field).value;
+    if (value) url.searchParams.set(field, value);
+    else url.searchParams.delete(field);
+  }
+  history.replaceState(null, "", url);
   render();
 }
 
@@ -97,16 +115,22 @@ async function loadCompanies() {
   $("retry").hidden = true;
   $("count").textContent = "正在读取企业目录…";
   try {
-    const response = await fetch("/api/career/companies", {headers: {"X-Profile-Request": "1"}});
+    const response = await fetch("/api/career/companies?coverage=v32", {headers: {"X-Profile-Request": "1"}});
     if (!response.ok) throw new Error("directory unavailable");
     const data = await response.json();
     companies = data.companies.map((company) => ({
       ...company, searchNames: [company.name, company.name_en, company.id].map(normalize),
     }));
-    for (const field of ["industry", "category"]) {
-      const values = [...new Set(companies.map((company) => company[field]))];
+    $("summary").textContent = `目录 ${companies.length} 家 · 官方入口已核验 ${companies.filter((row) => row.status === "verified").length} 家`;
+    for (const field of ["industry", "category", "country_or_region"]) {
+      $(field).length = 1;
+      const values = [...new Set(companies.map((company) => company[field]).filter(Boolean))];
       values.sort((a, b) => (categories[a] || a).localeCompare(categories[b] || b, "zh-CN"));
       for (const value of values) $(field).add(new Option(categories[value] || value, value));
+    }
+    const query = new URLSearchParams(location.search);
+    for (const field of ["query", ...fields]) {
+      if (query.has(field)) $(field).value = query.get(field);
     }
     updateFilters();
   } catch {
