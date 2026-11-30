@@ -8,6 +8,7 @@ const path = "/api/career/resumes";
 const states = { accepted: "已采纳", rejected: "保留原文", edited: "已手动确认" };
 const kinds = { generated: "生成", reviewed: "审核", restored: "恢复" };
 let current, decisions = {}, dirty = false, busy = false;
+let aiConfigured = false;
 
 function node(tag, text, css) {
   const el = document.createElement(tag);
@@ -156,10 +157,19 @@ function renderItem(item) {
   editor.maxLength = 2400;
   editor.value = textFor(item);
   editor.setAttribute("aria-label", "手动改写");
-  box.append(controls, disclosure("手动修改", editor, button("确认手动修改", () => {
+  const edit = disclosure("手动修改", editor, button("确认手动修改", () => {
     if (editor.value.trim()) mark(item, "edited", editor.value.trim());
     else notice("请输入要保留的文字。", true);
-  })));
+  }));
+  if (aiConfigured && ["projects", "skills", "experience"].includes(item.section) && !item.heading) {
+    const rewrite = button("获取 AI 改写参考", () => action(rewrite, "正在核对改写…", async () => {
+      const result = await apiDE(path + "/" + current.id + "/ai-rewrite", "POST", {item_id:item.id});
+      editor.value = result.text;
+      return "改写已填入编辑框，请对照原文，再确认和保存。";
+    }));
+    edit.append(node("p", "点击会发送当前这一句和相关岗位节选，使用你的 DeepSeek 账户额度。"), rewrite);
+  }
+  box.append(controls, edit);
   return box;
 }
 
@@ -358,9 +368,77 @@ ui("tailor-download").onclick = (event) => action(event.currentTarget, "正在�
   }
 });
 
+function resumeURL(job) {
+  const ids = {job_id: job.job_id, jd_version_id: job.jd_version_id};
+  return window.CareerV1.url("/career/resumes?" + new URLSearchParams(ids));
+}
+
+function renderOriginals(originals) {
+  const host = ui("tailor-originals");
+  host.replaceChildren();
+  for (const copy of originals || []) {
+    const endpoint = path + "/originals/" + copy.digest;
+    const text = node("pre");
+    const original = button("查看原文", () => action(original, "正在读取原件…", async () => {
+      text.textContent = (await apiDE(endpoint + "?view=text")).text;
+    }));
+    const download = button("下载原件", () => action(download, "正在提取本机副本…", async () => {
+      const response = await requestDE(endpoint);
+      const url = URL.createObjectURL(await response.blob());
+      const link = node("a");
+      link.href = url;
+      link.download = copy.filename;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }));
+    const drop = button("移除副本", () => action(drop, "正在移除副本…", async () => {
+      if (!window.confirm("移除这份本机副本？已确认经历和定制版本会保留。")) return;
+      await requestDE(endpoint, "DELETE");
+      renderOriginals((await apiDE(path)).originals);
+    }));
+    const review = button("用这份原件审核经历", () => action(review, "正在提取待审核经历…", async () => {
+      await apiDE(endpoint + "/review", "POST", {});
+      location.href = window.CareerV1.url("/career#bc-drafts");
+    }));
+    host.append(disclosure(copy.filename, original, download, review, drop, text));
+  }
+}
+
+ui("tailor-original-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const file = ui("tailor-original-file").files[0];
+  if (!file) return;
+  action(event.submitter, "正在保存原件…", async () => {
+    const form = new FormData();
+    form.append("file", file);
+    await apiDE(path + "/originals", "POST", form);
+    renderOriginals((await apiDE(path)).originals);
+    return "原件已保存。展开文件名，点「用这份原件审核经历」。";
+  });
+});
+ui("tailor-target-select").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const url = ui("tailor-target-job").value;
+  if (url) location.href = url;
+});
+ui("tailor-target-paste").addEventListener("submit", (event) => {
+  event.preventDefault();
+  action(event.submitter, "正在保存这份 JD…", async () => {
+    const result = await apiDE("/api/career/opportunities/analyze", "POST",
+      {title: ui("tailor-target-title").value.trim(), jd: ui("tailor-target-jd").value.trim()});
+    location.href = resumeURL(result.results[0]);
+  });
+});
+
 async function openPage() {
+  if (!window.CareerV1.demo) {
+    try { aiConfigured = (await apiDE("/api/settings/model")).configured; }
+    catch {}
+  }
   const data = await apiDE(path + (hasTarget ? "?" + new URLSearchParams(target) : ""));
   if (!hasTarget) {
+    renderOriginals(data.originals);
+    for (const job of data.jobs || []) ui("tailor-target-job").add(new Option(job.title, resumeURL(job)));
     const list = ui("tailor-library"), seen = new Set();
     list.append(node("h2", "按岗位查看简历"));
     for (const version of data.versions) {
@@ -373,11 +451,11 @@ async function openPage() {
       row.append(link);
       list.append(row);
     }
-    if (!seen.size) list.append(node("p", "先在档案找岗页选择一个岗位，再生成简历。", "muted"));
+    if (!seen.size) list.append(node("p", "保存过的岗位简历会出现在这里。", "muted"));
     return;
   }
   const job = data.job;
-  ui("tailor-library").hidden = true;
+  ui("tailor-entry").hidden = true;
   ui("tailor-job-title").textContent = job.title;
   ui("tailor-job-info").textContent = [job.company, job.location].filter(Boolean).join(" · ");
   const link = safeLink(job.url, "打开招聘来源");

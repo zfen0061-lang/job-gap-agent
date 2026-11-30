@@ -17,6 +17,10 @@
 .workspace-panes { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px; margin-bottom: 32px; }
 .workspace-card { grid-column: span 3; min-width: 0; padding: 19px; border-radius: 12px; border: 1px solid var(--workspace-line); background: white; overflow-wrap: anywhere; }
 .workspace-small { grid-column: span 2; }
+.workspace-quick-links { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 18px; }
+.workspace-quick-links .workspace-card { grid-column: auto; display: grid; gap: 5px; text-decoration: none; }
+.workspace-quick-links a:hover, .workspace-quick-links a:focus-visible { border-color: var(--workspace-accent); }
+.workspace-quick-links span { color: #476173; font-size: .9rem; }
 .workspace-card h2 { font-size: 1.1rem; }
 .workspace-card progress { display: block; width: 100%; margin: 6px 0; accent-color: var(--workspace-accent); }
 .workspace-directions { display: flex; flex-wrap: wrap; gap: 5px; padding: 0; list-style: none; }
@@ -34,5 +38,6 @@
   .workspace-nav-links { gap: 0 14px; }
   .workspace-nav-links a { min-height: 44px; }
   .workspace-card { grid-column: 1 / -1; padding: 15px; }
+  .workspace-quick-links { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media print { .workspace-skip, .workspace-nav, #workspace { display: none; } }

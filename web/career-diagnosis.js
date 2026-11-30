@@ -4,7 +4,7 @@
   const id = (key) => document.getElementById("diagnosis-" + key);
   const el = (tag, value = "", cls = "") => Object.assign(document.createElement(tag), {textContent: value, className: cls});
   const form = id("form");
-  const states = { demonstrated: "已证明", declared: "自述", related: "相关实践", absent: "档案尚未体现" };
+  const states = { demonstrated: "有项目或工作实践", declared: "已确认的自述", related: "有相关经历，仍待补证", absent: "档案尚未体现" };
   const degrees = {vocational: "中职", associate: "专科或高职", bachelor: "本科", master: "硕士", doctor: "博士"};
   const date = new Intl.DateTimeFormat("zh-CN", {dateStyle:"medium", timeStyle:"short"});
   const number = new Intl.NumberFormat("zh-CN");
@@ -12,6 +12,7 @@
   let target = query.get("job_id") && query.get("jd_version_id") ?
     {job_id:query.get("job_id"),jd_version_id:query.get("jd_version_id")} : {};
   let labels = {};
+  let aiConfigured = false;
 
   function link(text, path) {
     const a = el("a", text);
@@ -34,8 +35,10 @@
     return result;
   }
   function factLines(rows) {
-    return rows.map((fact) => [`事实 #${fact.fact_id}`, fact.source_filename,
-      fact.source_line ? "第 " + fact.source_line + " 行" : "", fact.evidence].filter(Boolean).join(" · "));
+    return rows.map((fact) => [`事实 #${fact.fact_id}`, "本人已确认", states[fact.status],
+      fact.source_quote ? "可查看来源原文" : "", fact.source_filename,
+      fact.source_line ? "第 " + fact.source_line + " 行" : "", fact.evidence,
+      fact.source_quote && fact.source_quote !== fact.evidence ? "来源原文 · " + fact.source_quote : ""].filter(Boolean).join(" · "));
   }
   function localDate(value) {
     const parsed = new Date(value);
@@ -56,6 +59,12 @@
     ].join(" · "))) : el("p", "暂无本机诊断摘要。", "muted"));
   }
   async function initialize() {
+    if (!window.CareerV1.demo) {
+      try {
+        const config = await fetch("/api/settings/model", {headers:window.CareerV1.headers(),cache:"no-store"});
+        if (config.ok) aiConfigured = (await config.json()).configured;
+      } catch {}
+    }
     const result = await api("GET");
     labels = result.directions;
     for (const [key, name] of Object.entries(labels)) id("direction").add(new Option(name, key));
@@ -76,11 +85,19 @@
       portrait.graduation_year ? portrait.graduation_year + " 届" : ""].filter(Boolean);
     const overview = panel("当前竞争力", el("p", report.target || "档案综合诊断"),
       el("p", academic.join(" · ") || "学历和专业待核对"),
-      el("p", `${number.format(portrait.confirmed_count)} 条已确认事实 · ${report.version}`, "muted"),
-      el("p", report.score === null ? "当前资料不足以给出总分，可以逐项核对证据。" :
+      el("p", `${number.format(portrait.confirmed_count)} 条已确认事实`, "muted"),
+      el("p", report.score === null ? "阶段性评估 · 本次只展示已有依据的分项，暂不汇总总分。" :
         `已知维度证据覆盖 ${report.score}/100 · ${report.evaluable_dimensions}/6 项可评分`),
+      el("p", `本次范围 · ${report.evaluable_dimensions} 项可对照岗位，${report.preparation_dimensions} 项显示档案完整度。`, "muted"),
       el("p", report.score_note || "", "muted"),
       link("核对或补充职业档案", "/career#career-import-title"));
+    if (report.archive_counts?.source_pending) {
+      overview.append(el("p", report.archive_counts.source_pending + " 条资料已有来源，等你确认后才会用于诊断。"));
+    }
+    const rerun = el("button", "重新诊断", "secondary");
+    rerun.type = "button";
+    rerun.addEventListener("click", () => form.requestSubmit());
+    overview.append(rerun);
     if (report.application) overview.append(el("p", report.application.label + " · " + report.application.reason));
     if (report.job_context) {
       const resume = link("基于这份 JD 定制简历", "/career/resumes?" + new URLSearchParams(report.job_context));
@@ -97,9 +114,12 @@
         bar.value = axis.coverage;
         bar.max = 100;
         bar.setAttribute("aria-label", axis.label + "证据覆盖");
-        tile.append(bar, el("p", axis.coverage + "/100", "muted"));
-      } else tile.append(el("p", "待核实或定性评估", "muted"));
+        tile.append(bar, el("p", "岗位证据 " + axis.coverage + "/100", "muted"));
+      } else if (axis.preparation != null) {
+        tile.append(el("p", "档案完整度 " + axis.preparation + "/100", "muted"));
+      } else tile.append(el("p", "待补充", "muted"));
       tile.append(el("p", axis.next_action));
+      if (axis.missing_details?.length) tile.append(el("p", "可补充 · " + axis.missing_details.join("、"), "muted"));
       if (axis.facts.length) tile.append(details("查看档案依据", list(factLines(axis.facts))));
       if (axis.satisfied?.length) tile.append(details("查看已满足的要求", list(axis.satisfied.map((item) => item.jd_evidence))));
       if (axis.pending.length) tile.append(details("查看证据不足或冲突", list(axis.pending.map((item) =>
@@ -160,7 +180,31 @@
           "验收 · " + item.acceptance, "对应岗位 · " + item.target]));
     }
     plan.append(link("提交已完成经历供审核", "/career#career-import-title"));
-    id("result").replaceChildren(overview, panel("六维竞争力", grid), directions, companies, skills, plan);
+    const output = [overview, panel("六维竞争力", grid), directions, companies, skills, plan];
+    if (aiConfigured) {
+      const suggestions = el("div");
+      const runAI = el("button", "获取 AI 补充建议", "secondary");
+      runAI.type = "button";
+      runAI.addEventListener("click", async () => {
+        runAI.disabled = true;
+        suggestions.textContent = "正在分析你选择的材料…";
+        try {
+          const jd = id("jd").value.trim(), headers = window.CareerV1.headers();
+          headers["Content-Type"] = "application/json";
+          const response = await fetch("/api/career/diagnosis/ai", {method:"POST", headers, body:JSON.stringify({
+            jd, direction:id("direction").value || null, ...(jd ? {} : target)
+          })});
+          const data = await response.json();
+          if (!response.ok) throw new Error(data.error || "AI 建议暂不可用。");
+          suggestions.replaceChildren(...data.suggestions.map((item) => el("p",
+            item.title + " · 参考事实 #" + item.fact_id + " · " + item.text)));
+        } catch (error) { suggestions.textContent = error.message; }
+        finally { runAI.disabled = false; }
+      });
+      output.push(panel("可选的 AI 建议",
+        el("p", "点击后将发送少量已确认经历与目标 JD 节选，会使用你的 DeepSeek 账户额度。"), runAI, suggestions));
+    }
+    id("result").replaceChildren(...output);
     id("result").hidden = false;
   }
 

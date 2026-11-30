@@ -51,6 +51,11 @@
         </form>
       </details>
       <div id="bc-drafts"></div>
+      <nav id="career-next-steps" class="actions" aria-label="审核后的下一步" hidden>
+        <a href="/career/diagnosis">查看阶段诊断</a>
+        <a href="#job-search">找岗位</a>
+        <a href="/career/resumes">管理和定制简历</a>
+      </nav>
     </section>
     <details id="career-projects" class="panel">
       <summary>管理项目与证据</summary>
@@ -131,6 +136,15 @@
           </div>
           <label for="bc-technology">关注技能（选填）</label>
           <input type="text" id="bc-technology" maxlength="100" placeholder="逗号分隔">
+          </details>
+          <details id="bc-expand">
+            <summary>扩大搜索范围</summary>
+            <p class="muted">可增加行业或相关方向。每轮优先读取有限数量的官网入口。</p>
+            <label>增加相关行业<input id="bc-extra-industry" maxlength="60" placeholder="例如 消费零售、智能制造"></label>
+            <label>指定企业<select id="bc-company"><option value="">不限企业</option></select></label>
+            <label class="profile-choice"><input type="checkbox" id="bc-expand-regions"> 扩大搜索地区，保留原有城市条件</label>
+            <label class="profile-choice"><input type="checkbox" id="bc-include-related"> 同时搜索一个相关职业方向</label>
+            <a href="/companies">查看完整企业目录</a>
           </details>
           <button type="submit">搜索匹配岗位</button>
         </form>

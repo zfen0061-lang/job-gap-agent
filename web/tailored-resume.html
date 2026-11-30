@@ -14,11 +14,36 @@
   <main class="tailor-page">
     <nav aria-label="页面导航"><a href="/career">← 返回档案找岗</a><a href="/profile">个人职业档案</a></nav>
     <header class="tailor-header">
-      <div><h1>岗位专属简历</h1><p id="tailor-job-title">查看各岗位保存的简历版本</p></div>
+      <div><h1>简历管理</h1><p id="tailor-job-title">查看原件、选择岗位并管理定制版本</p></div>
       <a id="tailor-growth-link" href="#growth" hidden>查看提升计划</a>
     </header>
     <p id="tailor-status" role="status" aria-live="polite"></p>
-    <section id="tailor-library" class="panel" aria-label="简历版本"></section>
+    <div id="tailor-entry">
+      <section class="panel" data-real-only>
+        <h2>原始简历</h2>
+        <p>可在本机保存一份原文件副本。更新时会保留旧副本，事实仍由你审核。</p>
+        <form id="tailor-original-form">
+          <label>上传原始简历 <input id="tailor-original-file" type="file" accept=".pdf,.docx,.txt,.md,.markdown" required></label>
+          <button type="submit">保存原件</button>
+          <a href="/career#career-import-title">导入资料并确认事实</a>
+        </form>
+        <div id="tailor-originals"></div>
+      </section>
+      <section class="panel">
+        <h2>开始定制简历</h2>
+        <form id="tailor-target-select">
+          <label>选择已有岗位 <select id="tailor-target-job" required><option value="">请选择岗位</option></select></label>
+          <button type="submit">打开岗位简历</button>
+        </form>
+        <form id="tailor-target-paste">
+          <label>岗位名称 <input id="tailor-target-title" maxlength="160"></label>
+          <label>粘贴岗位 JD <textarea id="tailor-target-jd" rows="4" maxlength="16000" required></textarea></label>
+          <button type="submit">用这份 JD 开始定制</button>
+        </form>
+        <a href="/career#job-search">先搜索合适的岗位</a>
+      </section>
+      <section id="tailor-library" class="panel" aria-label="简历版本"></section>
+    </div>
     <div id="tailor-work" hidden>
       <div class="tailor-layout">
         <aside>

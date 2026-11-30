@@ -225,23 +225,32 @@ def search_queries(direction: str, terms: tuple[str, ...]) -> list[str]:
     return groups
 
 
-def tencent_json(endpoint: str, parameters: dict) -> dict:
+def tencent_json(endpoint: str, parameters: dict, *, observe=None) -> dict:
     url = f'https://careers.tencent.com/tencentcareer/api/post/{endpoint}?' + urlencode(parameters)
     request = Request(url, headers={'Accept': 'application/json', 'Referer': 'https://careers.tencent.com/search.html',
                                    'User-Agent': 'Mozilla/5.0'})
     try:
         with urlopen(request, timeout=8) as response:
+            if observe:
+                observe('api_transport', 'ok')
             payload = json.load(response)
-    except (OSError, ValueError):
+    except (OSError, ValueError) as error:
+        if observe:
+            status = getattr(error, 'code', None)
+            observe('api_parse' if isinstance(error, ValueError) else 'api_transport',
+                    'invalid_payload' if isinstance(error, ValueError) else f'http_{status}' if status else 'transport_error')
         return {}
     data = payload.get('Data') if isinstance(payload, dict) else None
+    if observe and not isinstance(data, dict):
+        observe('api_parse', 'invalid_payload')
     return data if isinstance(data, dict) else {}
 
 
-def tencent_internships(direction: str, *, keyword: str | None = None, limit: int = 4) -> list[Job]:
+def tencent_internships(direction: str, *, keyword: str | None = None, limit: int = 4, observe=None) -> list[Job]:
     keyword = keyword or ('Agent' if 'Agent' in direction else '测试' if '测试' in direction else '开发')
     common = {'language': 'zh-cn'}
-    rows = tencent_json('Query', {**common, 'keyword': keyword, 'attrId': '3', 'pageIndex': 1, 'pageSize': 5}).get('Posts', [])
+    options = {'observe': observe} if observe else {}
+    rows = tencent_json('Query', {**common, 'keyword': keyword, 'attrId': '3', 'pageIndex': 1, 'pageSize': 5}, **options).get('Posts', [])
     jobs = []
     for row in rows[:limit] if isinstance(rows, list) else []:
         if not isinstance(row, dict):
@@ -249,7 +258,7 @@ def tencent_internships(direction: str, *, keyword: str | None = None, limit: in
         post_id = str(row.get('PostId') or '')
         if not INTERNSHIP.search(str(row.get('RecruitPostName') or '')) or not re.fullmatch(r'\d{6,25}', post_id):
             continue
-        detail = tencent_json('ByPostId', {**common, 'postId': post_id})
+        detail = tencent_json('ByPostId', {**common, 'postId': post_id}, **options)
         title = str(detail.get('RecruitPostName') or '')
         if not detail or not INTERNSHIP.search(title):
             continue
@@ -264,18 +273,26 @@ def tencent_internships(direction: str, *, keyword: str | None = None, limit: in
     return jobs
 
 
-def baidu_state(url: str) -> dict:
+def baidu_state(url: str, *, observe=None) -> dict:
     request = Request(url, headers={'Accept': 'text/html', 'User-Agent': 'Mozilla/5.0'})
     try:
         with urlopen(request, timeout=8) as response:
+            if observe:
+                observe('api_transport', 'ok')
             html = response.read(1_500_000).decode('utf-8')
         marker = re.search(r'<script[^>]*>\s*window\.__USE_SSR__\s*=\s*true;\s*window\.__INITIAL_DATA__\s*=\s*', html)
         if not marker:
+            if observe:
+                observe('api_parse', 'invalid_payload')
             return {}
         raw = html[marker.end():].split('</script>', 1)[0]
         repaired = BAIDU_STATE_VALUE.sub(lambda match: match[0] if match[0].startswith('"') else 'null', raw)
         payload, _ = json.JSONDecoder().raw_decode(repaired)
-    except (OSError, ValueError):
+    except (OSError, ValueError) as error:
+        if observe:
+            status = getattr(error, 'code', None)
+            observe('api_parse' if isinstance(error, ValueError) else 'api_transport',
+                    'invalid_payload' if isinstance(error, ValueError) else f'http_{status}' if status else 'transport_error')
         return {}
     return payload if isinstance(payload, dict) else {}
 
@@ -294,11 +311,12 @@ def baidu_row(row, expected_url: str | None = None, *, scope: str = 'INTERN', en
     return job_from_page(url, title, text, 'baidu-page-json')
 
 
-def baidu_internships(direction: str, *, keyword: str | None = None, scope: str = 'INTERN') -> list[Job]:
+def baidu_internships(direction: str, *, keyword: str | None = None, scope: str = 'INTERN', observe=None) -> list[Job]:
     use_engineering_filter = keyword is None
     keyword = keyword or ('Agent' if 'Agent' in direction else '测试' if '测试' in direction else '开发')
     parameters = {'recruitType': scope, 'keyWord': keyword, 'postType': '1'}
-    payload = baidu_state('https://talent.baidu.com/jobs/list?' + urlencode(parameters)).get('listData')
+    options = {'observe': observe} if observe else {}
+    payload = baidu_state('https://talent.baidu.com/jobs/list?' + urlencode(parameters), **options).get('listData')
     rows = payload.get('listDetailData', []) if isinstance(payload, dict) else []
     return [
         job for row in rows[:12] if (job := baidu_row(row, scope=scope, engineering_only=use_engineering_filter))

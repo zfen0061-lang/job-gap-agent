@@ -200,7 +200,7 @@ def matches_company_type(company: Company, preferences) -> bool:
 def shortlist(direction: str, cities: tuple[str, ...] = (), *, limit: int = 10,
               as_of: date | None = None, expanded: bool = False,
               preferred_scope: str | None = None, preferred_industries=(),
-              preferred_types=(), early=False) -> tuple[tuple[Company, RecruitmentEntry], ...]:
+              preferred_types=(), early=False, company_id: str | None = None) -> tuple[tuple[Company, RecruitmentEntry], ...]:
     role = roles().get(direction)
     sectors = role['industries'] if role else DIRECTION_INDUSTRIES.get(direction, DIRECTION_INDUSTRIES['software'])
     if expanded:
@@ -212,7 +212,10 @@ def shortlist(direction: str, cities: tuple[str, ...] = (), *, limit: int = 10,
     for company in load_registry(expanded or role is not None, reviewed=expanded):
         if not company.enabled or not company.entries:
             continue
-        if (role or expanded) and company.industry not in sectors:
+        if company_id and company.company_id != company_id:
+            continue
+        industry_requested = any(word.casefold() in company.industry.casefold() for word in preferred_industries)
+        if not company_id and (role or expanded) and company.industry not in sectors and not industry_requested:
             continue
         entry = min(company.entries, key=lambda item: (
             item.scope != (preferred_scope or 'china'),
@@ -224,9 +227,7 @@ def shortlist(direction: str, cities: tuple[str, ...] = (), *, limit: int = 10,
         if recruitment_source(entry.url) is None:
             continue
         rotation = blake2s(f'{day}:{direction}:{company.company_id}'.encode(), digest_size=4).digest()
-        key = (company.industry not in sectors,
-               bool(preferred_industries) and not any(word.casefold() in company.industry.casefold()
-                                                      for word in preferred_industries),
+        key = (bool(preferred_industries) and not industry_requested, company.industry not in sectors,
                bool(preferred_types) and not matches_company_type(company, preferred_types),
                not (company.primary_city and any(company.primary_city in city for city in cities)),
                early and not styles.get(company.company_id, False), rotation)

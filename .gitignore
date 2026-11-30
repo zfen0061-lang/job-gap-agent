@@ -9,6 +9,8 @@ venv/
 .env
 .env.*
 !.env.example
+deepseek-settings.json
+.deepseek-*
 reports/
 resume.txt
 resume.pdf

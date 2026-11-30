@@ -8,7 +8,7 @@ from time import perf_counter
 from pydantic import Field, field_validator
 
 from career_catalog import DEFAULT_SCORING, major_fields, ranking_profiles, role_terms, roles
-from company_registry import matches_company_type, recruitment_source
+from company_registry import load_registry, matches_company_type, recruitment_source
 from jd_sources import INTERNSHIP, NOISE, Job, job_from_page
 from job_discovery import opening_identity, company_name, job_source_metadata, official_detail, public_link
 from report_features import (
@@ -119,6 +119,9 @@ class CareerPreferences(StrictModel):
     scoring_version: str | None = None
     industries: list[str] = Field(default_factory=list, max_length=10)
     company_types: list[str] = Field(default_factory=list, max_length=15)
+    company_id: str | None = Field(default=None, pattern=r'^[a-z0-9][a-z0-9_-]{0,79}$')
+    expand_regions: bool = False
+    include_related: bool = False
     cross_discipline: bool | None = None
     travel: bool | None = None
     remote: bool | None = None
@@ -651,6 +654,29 @@ def _search_summary(trace, output, decisions, alternative):
                        for row in trace if row['status'].startswith(('http_', 'failed', 'quota', 'limited'))
                        or row['status'] in ('transport_error', 'body_limit', 'page_unavailable', 'timeout', 'tls_error'))
     counts = Counter(row['state'] for row in decisions)
+    selected = {key for row in trace if row['stage'] == 'registry' for key in row.get('company_ids', [])}
+    jd_sources = {owner[0].company_id for row in decisions if row['verified_jd'] and row['url']
+                  and (owner := recruitment_source(row['url']))}
+    source_events = [row for row in trace if row.get('company_id')]
+    requested = {row['company_id'] for row in source_events if row['stage'] in (
+        'listing_transport', 'api_transport', 'detail_transport', 'detail_request') and row['status'] != 'cache_hit'}
+    entry_read = {row['company_id'] for row in source_events
+                  if (row['stage'], row['status']) in {
+                      ('official_site', 'read'), ('official_site', 'redirect_read'), ('official_site', 'cache_hit'),
+                      ('official_api', 'read'), ('official_api', 'no_openings'), ('official_api', 'no_relevant_titles'),
+                      ('api_transport', 'ok'), ('entry_read', 'read'),
+                  }}
+    found_postings = jd_sources | {row['company_id'] for row in source_events
+                                  if row['stage'] in ('listing', 'official_api', 'api_parse')
+                                  and (row.get('matched_links', 0) or row['stage'] == 'listing' and row['output'])}
+    failed = {row['company_id'] for row in source_events if row['status'].startswith(('http_', 'failed'))
+              or row['status'] in ('transport_error', 'body_limit', 'page_unavailable', 'timeout',
+                                   'tls_error', 'network_or_size_limit', 'invalid_payload', 'unreadable')}
+    total = len(load_registry(reviewed=True))
+    observed = any(row['stage'] == 'registry' for row in trace)
+    scope = {'total': total, 'selected': len(selected), 'requested': len(requested),
+             'entry_read': len(entry_read), 'postings': len(found_postings), 'jd': len(jd_sources),
+             'failed': len(failed - jd_sources), 'not_selected': total - len(selected)} if observed else None
     return {'entries': list(entries.values()), 'company_count': len({key[0] for key in entries}),
             'jd_read': len({row['url'] for row in decisions if row['verified_jd']}),
             'reasons': dict(counts),
@@ -659,6 +685,7 @@ def _search_summary(trace, output, decisions, alternative):
             'related': alternative, 'manual_jd': not output['results'],
             'raw_candidates': sum(row['input'] for row in trace if row['stage'] == 'candidate_merge'),
             'public_search_requests': sum(row['input'] for row in trace if row['stage'] == 'public_search'),
+            'scope': scope,
             'candidates': decisions}
 
 
@@ -702,8 +729,10 @@ def recommend_from_profile(facts, source=None, *, profile: CandidateProfile | No
             debug.update(session=session, secondary=secondary, early=early)
         if expanded and (preferences.industries or preferences.company_types):
             debug.update(industries=tuple(preferences.industries), company_types=tuple(preferences.company_types))
+        if expanded and preferences.company_id:
+            debug['company_id'] = preferences.company_id
         return discover_direction(source, role, terms, preferences.employment_type, registry=True,
-                                  cities=tuple(profile.cities), expanded=expanded, **debug)
+                                  cities=() if preferences.expand_regions else tuple(profile.cities), expanded=expanded, **debug)
 
     if discover is None and len(directions) > 1:
         with ThreadPoolExecutor(max_workers=2) as pool:
@@ -774,7 +803,7 @@ def recommend_from_profile(facts, source=None, *, profile: CandidateProfile | No
                     or ref['status'] == 'demonstrated' and match['skill'] in roles()[row['direction']]['transferable']
                 ) for match in row['matched'] for ref in match['facts']))
 
-    if (session and search_neighbors and alternative and (always_search_neighbors or not any(
+    if (session and search_neighbors and alternative and (always_search_neighbors or preferences.include_related or not any(
         row['verification'] == 'verified' and row['eligibility']['status'] != '不符合已披露条件'
         and eligible_evidence(row) for row in ranks
     ))):

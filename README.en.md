@@ -30,6 +30,8 @@ python -m venv .venv
 
 Open [the local workspace](http://127.0.0.1:8767/). Import and confirm your experience, open the career search, and choose employer search or paste a job description. The first-run guide also offers a fictional profile and job descriptions. The demo works offline and stores its records separately.
 
+Open **Settings** to follow the nine-step tutorial or configure your own DeepSeek account. The resume manager can keep an optional local copy of the original and start tailoring from a previously viewed job or a pasted job description. [V3.4.1 guide and data handling](docs/v341-user-experience.md)
+
 Keep the terminal open while using the app. Press `Ctrl+C` in that terminal to stop it. If PowerShell cannot find Python, reopen it and check `Get-Command python`. If the port is already in use, check whether you previously started the app. The server is intended for loopback access from your own machine.
 
 On macOS and Linux use `python3 -m venv .venv`, then `./.venv/bin/python -m pip install -r requirements.txt` and `./.venv/bin/python web_app.py`. The CLI sample is available via `python agent.py --offline`.

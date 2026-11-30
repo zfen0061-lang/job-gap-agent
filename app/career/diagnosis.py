@@ -11,10 +11,11 @@ from .matching import LABELS, analyze_job, career_portrait
 from .strategy import application_advice
 
 
-VERSION = 'diagnosis-v3.3'
+VERSION = 'diagnosis-v3.4.1'
 OUTCOME = re.compile(r'交付|上线|发布|获奖|验收|通过.{0,8}测试|输出.{0,12}(?:报告|作品|看板|接口)|'
                      r'\b(?:delivered|published|shipped)\b', re.I)
 COMPLEXITY = re.compile(r'难点|权衡|异常|回归|瓶颈|多源|并发|复核|追溯|验证|\b(?:tradeoff|validation)\b', re.I)
+PERSONAL_ACTION = re.compile(r'使用|编写|开发|设计|负责|完成|实施|整理|分析|维护|交付|\b(?:built|implemented|designed|produced)\b', re.I)
 AXES = (
     ('education', '学历与专业适配', '对照岗位披露的专业、学历和届次核对。'),
     ('skills', '技能匹配', '优先给必需技能补充可核对的实操。'),
@@ -28,7 +29,7 @@ AXES = (
 def _ref(fact):
     return {'fact_id': fact['fact_id'], 'evidence': fact['text'], 'category': fact['category'],
             'source_quote': fact.get('source_quote'), 'source_filename': fact.get('source_filename'),
-            'source_line': fact.get('source_line')}
+            'source_line': fact.get('source_line'), 'confirmed': True}
 
 
 def _requirements(card):
@@ -74,6 +75,28 @@ def _diagnose_dimensions(portrait, facts, card, requirements):
         # An unknown requirement stays visible and never masquerades as a known failure.
         'coverage': (hits, [*conditions, *required], mean(observed) if observed else None),
     }
+    missing = {
+        'education': '补充学历、专业和毕业届次，或者核对 JD 写明的教育要求。',
+        'skills': '补充一条说明你用了什么工具、做了什么的经历。技能栏可先填写自述。',
+        'projects': '补充一个课程或个人项目，写清你的任务和结果。',
+        'work': '有实习或工作时可补充个人职责与交付。没有这类经历可以留空。',
+        'outcomes': '补充作品、测试记录、报告或其他真实交付物。',
+        'coverage': '选择目标岗位或粘贴 JD，系统才能逐项核对要求。',
+    }
+    archive_criteria = {
+        'education': [("学历", portrait['degree']), ("专业", portrait['majors']), ("毕业届次", portrait['graduation_year'])],
+        'skills': [("确认的技能描述", sections['skill']),
+                   ("已确认经历中写明的个人操作", any(PERSONAL_ACTION.search(ref['evidence'])
+                    for category in ('project', 'work', 'internship') for ref in sections[category]))],
+    }
+    for key, categories in (('projects', ('project',)), ('work', ('work', 'internship',)),
+                            ('outcomes', ('project', 'work', 'internship'))):
+        quotes = [ref['evidence'] for category in categories for ref in sections[category]]
+        result = any(OUTCOME.search(text) for text in quotes)
+        if key != 'outcomes' or result:
+            archive_criteria[key] = [('个人操作', any(PERSONAL_ACTION.search(text) for text in quotes)),
+                                     ('交付或结果', result),
+                                     ('验证或复盘', any(COMPLEXITY.search(text) for text in quotes))]
     dimensions = []
     for key, label, action in AXES:
         refs, rows, ratio = evidence[key]
@@ -91,8 +114,17 @@ def _diagnose_dimensions(portrait, facts, card, requirements):
             performance = '本维度已核对的要求有充分证据'
         if key == 'outcomes' and refs:
             performance = '有可追溯的成果描述'
+        criteria = archive_criteria.get(key, [])
+        preparation = mean(bool(value) for _, value in criteria) if any(value for _, value in criteria) else None
+        if ratio is None and preparation is not None:
+            performance = '已记录部分资料' if preparation < 1 else '本项资料已记录'
+        supplement = [name for name, value in criteria if not value]
+        if ratio is None and preparation is None:
+            supplement = [missing[key]]
         dimensions.append({'key': key, 'label': label, 'weight': round(100 / 6, 2),
                            'coverage': round(ratio * 100) if ratio is not None else None,
+                           'preparation': round(preparation * 100) if preparation is not None else None,
+                           'missing_details': supplement,
                            'performance': performance, 'facts': list({ref['fact_id']: ref for ref in refs}.values())[:6],
                            'requirements': rows, 'satisfied': satisfied, 'pending': pending,
                            'unassessed': len(pending), 'next_action': action})
@@ -190,9 +222,10 @@ def diagnose(facts, profile, preferences, *, days=90, job=None, samples=()):
     pool = shortlist(direction, cities=tuple(profile.cities), expanded=True, limit=9) if direction else ()
     return {
         'version': VERSION, 'target': card.get('title'), 'days': days, 'portrait': portrait, 'directions': directions,
-        'score': round(mean(known)) if len(known) >= 2 and any(requirements) else None,
+        'score': round(mean(known)) if len(known) >= 2 and prioritized else None,
         'evaluable_dimensions': len(known), 'dimensions': dimensions,
-        'score_note': '分数只汇总可评分维度，分项中可查看已满足、缺证据与硬条件冲突。',
+        'preparation_dimensions': sum(row['coverage'] is None and row['preparation'] is not None for row in dimensions),
+        'score_note': '岗位证据分只汇总有依据的岗位维度。档案完整度另行显示；未评估维度不计入。',
         'eligibility': card.get('eligibility'), 'application': card.get('application_advice'), 'requirements': requirements,
         'advantages': prioritized[:6], 'transferable': (card.get('growth_plan') or {}).get('transferable', []),
         'complexity_evidence': [_ref(row) for row in facts if row['category'] in ('project','work','internship')

@@ -173,7 +173,8 @@ def discover_direction(source: DeepSeekJobSource | None, direction: str, terms: 
                        employment_type: str | None, *, registry: bool = False,
                        cities: tuple[str, ...] = (), expanded: bool = False,
                        trace: list[dict] | None = None, preferred_scope: str | None = None,
-                       industries=(), company_types=(), session=None, secondary=False, early=False) -> tuple[list[Job], list[str]]:
+                       industries=(), company_types=(), session=None, secondary=False, early=False,
+                       company_id=None) -> tuple[list[Job], list[str]]:
     started = perf_counter()
     topic, keyword = PUBLIC_TOPICS[direction]
     specialized = roles().get(direction)
@@ -189,6 +190,8 @@ def discover_direction(source: DeepSeekJobSource | None, direction: str, terms: 
         flags['early'] = True
     if secondary:
         flags['limit'] = 5
+    if company_id:
+        flags['company_id'] = company_id
     entries = shortlist(direction, cities, expanded=expanded, **flags) if registry else ()
     def event(stage, status, *, start=None, inputs=1, outputs=0, host=None, **detail):
         if trace is not None:
@@ -198,7 +201,7 @@ def discover_direction(source: DeepSeekJobSource | None, direction: str, terms: 
                           'ms': round((perf_counter() - start) * 1000) if start is not None else None, 'host': host,
                           **detail})
 
-    event('registry', 'selected', start=started, inputs=len(entries), outputs=len(entries), secondary=secondary)
+    selected_ids = {company.company_id for company, _ in entries}
     aliases = ROLE_SYNONYMS.get(direction)
     if session:
         event('keywords', 'selected', start=started, inputs=len(terms), outputs=int(bool(aliases)),
@@ -227,7 +230,8 @@ def discover_direction(source: DeepSeekJobSource | None, direction: str, terms: 
         adapter = ('lever' if entry.host == 'jobs.lever.co' else 'workday_site'
                    if entry.host.endswith('.myworkdayjobs.com') else entry.adapter)
         owner = recruitment_source(entry.url)
-        source = {'adapter': adapter, 'company': owner[0].name_zh if owner else None, 'entry_url': entry.url}
+        source = {'adapter': adapter, 'company': owner[0].name_zh if owner else None, 'entry_url': entry.url,
+                  'company_id': owner[0].company_id if owner else None}
         event('source_entry', 'attempted', start=tick, host=entry.host, **source)
 
         def metrics(stage, status, detail):
@@ -302,26 +306,39 @@ def discover_direction(source: DeepSeekJobSource | None, direction: str, terms: 
 
     def read_native(adapter, host, **kwargs):
         tick = perf_counter()
-        rows = adapter(topic, **kwargs)
+        owner_id = 'tencent' if host == 'careers.tencent.com' else 'baidu'
+        details = {'company': '腾讯' if owner_id == 'tencent' else '百度', 'company_id': owner_id,
+                   'adapter': 'tencent-json' if owner_id == 'tencent' else 'baidu-page-json'}
+        def fetch():
+            opts = {'observe': lambda stage, status: event(stage, status, start=tick, host=host, **details)} if session else {}
+            return adapter(topic, **kwargs, **opts)
+        rows, reused = session.read(('native', host, tuple(kwargs.items())), fetch) if session else (fetch(), False)
         relevant = [row for row in rows if title_pattern.search(row.title)] if expanded else rows
         event('official_api', 'read' if relevant else 'no_relevant_titles' if rows else 'no_verified_rows',
               start=tick, inputs=len(rows), outputs=len(relevant), host=host,
-              company='腾讯' if host == 'careers.tencent.com' else '百度',
-              adapter='tencent-json' if host == 'careers.tencent.com' else 'baidu-page-json',
-              query=kwargs.get('keyword'), scope=kwargs.get('scope','INTERN'))
+              query=kwargs.get('keyword'), scope=kwargs.get('scope','INTERN'), cache_hit=reused, **details)
         return relevant
 
     native_keyword = NATIVE_RECRUITING_KEYWORDS.get(direction) if specialized and expanded else keyword if not specialized else None
     if session and direction not in NATIVE_RECRUITING_KEYWORDS and aliases:
         native_keyword = aliases[2]
+    if company_id in ('baidu', 'tencent') and not native_keyword:
+        native_keyword = keyword
     with ThreadPoolExecutor(max_workers=3 if secondary else 4) as pool:
         calls = []
         if native_keyword and employment_type != 'full_time':
-            calls.append(pool.submit(read_native, tencent_internships, 'careers.tencent.com', keyword=native_keyword, limit=2))
-            if not secondary:
+            if company_id in (None, 'tencent'):
+                selected_ids.add('tencent')
+                calls.append(pool.submit(read_native, tencent_internships, 'careers.tencent.com', keyword=native_keyword, limit=2))
+            if company_id in (None, 'baidu') and (not secondary or company_id == 'baidu'):
+                selected_ids.add('baidu')
                 calls.append(pool.submit(read_native, baidu_internships, 'talent.baidu.com', keyword=native_keyword))
-        if native_keyword and employment_type != 'internship' and (not secondary or employment_type == 'full_time'):
+        if (company_id in (None, 'baidu') and native_keyword and employment_type != 'internship'
+                and (not secondary or employment_type == 'full_time' or company_id == 'baidu')):
+            selected_ids.add('baidu')
             calls.append(pool.submit(read_native, baidu_internships, 'talent.baidu.com', keyword=native_keyword, scope='SOCIAL'))
+        event('registry', 'selected', start=started, inputs=len(selected_ids), outputs=len(selected_ids),
+              secondary=secondary, company_ids=sorted(selected_ids))
         if registry:
             api_entries = [entry for _, entry in entries if entry.adapter in ('greenhouse', 'smartrecruiters')
                            or expanded and entry.host == 'jobs.lever.co']
@@ -361,7 +378,10 @@ def discover_direction(source: DeepSeekJobSource | None, direction: str, terms: 
                     url = official_detail(str(row.get('url') or ''))
                     title = str(row.get('title') or '').strip()
                     body = str(row.get('content') or '')
-                    if not url or (registry and not recruitment_source(url)):
+                    owner = recruitment_source(url) if url and registry else None
+                    if not url or (registry and (not owner
+                                   or company_id and owner[0].company_id != company_id
+                                   or session and owner[0].company_id not in selected_ids)):
                         if session:
                             event('candidate_intake', 'unrecognized_or_outside_scope', host=None)
                         continue
@@ -413,11 +433,17 @@ def discover_direction(source: DeepSeekJobSource | None, direction: str, terms: 
             if job.url in selected:
                 if registry:
                     tick = perf_counter()
-                    checked = verify_job(job, source, read_official=True, on_read_failure=notices.append,
-                                         **({'static_only': True} if session else {}))
+                    host = urlsplit(job.url).hostname
+                    owner = recruitment_source(job.url)
+                    company = {'company_id': owner[0].company_id, 'company': owner[0].name_zh} if owner else {}
+                    def read():
+                        event('detail_request', 'attempted', start=tick, host=host, **company)
+                        return verify_job(job, source, read_official=True, on_read_failure=notices.append,
+                                          **({'static_only': True} if session else {}))
+                    checked, _ = session.read(('verify', job.url), read) if session else (read(), False)
                     status = ('expired' if checked.retrieval == 'expired' else 'unreadable'
                               if checked.retrieval == 'official-search' else 'read')
-                    event('jd_read', status, start=tick, outputs=int(status == 'read'), host=urlsplit(job.url).hostname)
+                    event('jd_read', status, start=tick, outputs=int(status == 'read'), host=host, **company)
                     return checked
                 return verify_job(job, source)
             if job.retrieval in ('baidu-page-json', 'official-search'):

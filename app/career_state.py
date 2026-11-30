@@ -56,8 +56,8 @@ LEGACY_TABLES = {'career_job_versions', 'career_saved_jobs', 'career_preferences
 TABLES = LEGACY_TABLES | {'career_applications', 'career_feedback'}
 PUBLIC_FIELDS = ('company', 'location', 'employment_type', 'source_type', 'verification', 'verification_note', 'retrieval',
                  'source_grade', 'company_category', 'source_status', 'link_check')
-JOB_FEEDBACK = {'not_interested', 'not_aligned', 'education', 'location', 'direction', 'applied', 'reported_closed'}
-HIDE_FEEDBACK = JOB_FEEDBACK - {'applied', 'reported_closed'}
+JOB_FEEDBACK = {'interested', 'not_interested', 'not_aligned', 'education', 'location', 'direction', 'applied', 'reported_closed'}
+HIDE_FEEDBACK = JOB_FEEDBACK - {'interested', 'applied', 'reported_closed'}
 
 
 class CareerState:
@@ -257,3 +257,15 @@ class CareerState:
                 if card['url']:
                     seen.setdefault(card['url'], card)
             return [card for card in seen.values() if card['freshness']['state'] in ('fresh', 'recheck', 'stale')][:limit]
+
+    def resume_targets(self):
+        with self.connect() as db:
+            if not db:
+                return []
+            jobs = {}
+            for row in db.execute('SELECT job_id,version_id,title,jd,metadata FROM career_job_versions '
+                                  'ORDER BY checked_at DESC LIMIT 80'):
+                if row['job_id'] not in jobs:
+                    jobs[row['job_id']] = ({'job_id': row['job_id'], 'jd_version_id': row['version_id'], 'title': row['title']}
+                                           if row['jd'] and json.loads(row['metadata']).get('verification') != 'expired' else None)
+            return [job for job in jobs.values() if job][:40]

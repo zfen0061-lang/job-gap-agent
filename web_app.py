@@ -1,5 +1,4 @@
 import json
-import os
 from hashlib import sha256
 from io import BytesIO
 from pathlib import Path
@@ -11,6 +10,7 @@ from pydantic import Field, ValidationError
 from werkzeug.exceptions import RequestEntityTooLarge
 
 from agent import analyze, build_report, jd_text, model_request, offline_request, read_api_key, read_resume_pdf
+from app.career.model_settings import active_model
 from app.resume_profile.routes import profile as resume_profile
 from jd_sources import JD_TEXT_FALLBACK, DeepSeekJobSource, Job
 from job_discovery import fetch_public_job, public_link
@@ -64,10 +64,14 @@ class TargetedReviewInput(ExportInput):
 
 
 def required_key() -> str:
-    key = read_api_key()
+    key, _ = active_model(read_api_key)
     if not key:
         raise ValueError('此体检功能需要 DeepSeek API Key。可点「试用离线样例」，或进入职业工作台使用无需密钥的岗位核对和简历定制。')
     return key
+
+
+def web_model():
+    return active_model(read_api_key)[1]
 
 
 def source_digest(title: str, text: str) -> str:
@@ -90,6 +94,7 @@ def receipt_source(payload: CheckInput, source: str | None, signer: URLSafeTimed
 def create_app(config: dict | None = None) -> Flask:
     from app.career_routes import career
     from app.career.v1 import v1
+    from app.career.model_settings import settings
     from app.resume_intelligence.routes import resumes
 
     app = Flask(__name__, static_folder=WEB_DIR, static_url_path='/assets')
@@ -101,6 +106,7 @@ def create_app(config: dict | None = None) -> Flask:
     app.register_blueprint(career)
     app.register_blueprint(resumes)
     app.register_blueprint(v1)
+    app.register_blueprint(settings)
     source_signer = URLSafeTimedSerializer(token_bytes(32), salt='job-source-receipt')
     review_signer = URLSafeTimedSerializer(token_bytes(32), salt='resume-review-context')
 
@@ -163,7 +169,7 @@ def create_app(config: dict | None = None) -> Flask:
     @app.post('/api/job')
     def fetch():
         payload = JobLink.model_validate(request.get_json())
-        key = read_api_key()
+        key, _ = active_model(read_api_key)
         source = DeepSeekJobSource(key) if key else None
         try:
             job = fetch_public_job(source, payload.url)
@@ -185,7 +191,7 @@ def create_app(config: dict | None = None) -> Flask:
         payload = CheckInput.model_validate(request.get_json())
         source = public_link(payload.source_url) if payload.source_url else None
         job = Job(payload.title, payload.jd, source, receipt_source(payload, source, source_signer))
-        provider = model_request(required_key(), os.getenv('DEEPSEEK_MODEL', 'deepseek-flash'))
+        provider = model_request(required_key(), web_model())
         draft, attempts = analyze([job], payload.resume, provider)
         mode = '用户核对后的单岗 JD'
         report = build_report(draft, [job], job.title, mode, attempts, [], resume=payload.resume,
@@ -197,7 +203,7 @@ def create_app(config: dict | None = None) -> Flask:
     def recommend():
         payload = RecommendInput.model_validate(request.get_json())
         key = required_key()
-        provider = model_request(key, os.getenv('DEEPSEEK_MODEL', 'deepseek-flash'))
+        provider = model_request(key, web_model())
         result = recommend_jobs(DeepSeekJobSource(key), provider, payload.resume, payload.profile)
         for item in result['results']:
             bind_review_context(item['report'], payload.resume)
@@ -206,7 +212,7 @@ def create_app(config: dict | None = None) -> Flask:
     @app.post('/api/review')
     def review():
         payload = ReviewInput.model_validate(request.get_json())
-        provider = model_request(required_key(), os.getenv('DEEPSEEK_MODEL', 'deepseek-flash'))
+        provider = model_request(required_key(), web_model())
         return review_resume(payload.resume, payload.target, payload.jd, provider)
 
     @app.post('/api/review/targeted')
@@ -227,7 +233,7 @@ def create_app(config: dict | None = None) -> Flask:
         def run_model(messages):
             nonlocal provider
             if provider is None:
-                provider = model_request(required_key(), os.getenv('DEEPSEEK_MODEL', 'deepseek-flash'))
+                provider = model_request(required_key(), web_model())
             return provider(messages)
 
         return review_targeted(resume, context['target'], context['evidence'],
