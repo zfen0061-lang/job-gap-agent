@@ -43,7 +43,8 @@
     actions.append(tryDemo, real, skip);
     const status = node("p", "");
     status.setAttribute("role", "status");
-    host.replaceChildren(node("h2", "第一次使用 Job Gap Agent"), node("p", "用已确认的经历找岗位，并按岗位定制简历。"), steps, actions, status);
+    host.replaceChildren(node("h2", "第一次使用 Job Gap Agent"),
+      node("p", "无需注册或配置密钥。用已确认的经历找岗位，并按岗位定制简历。"), steps, actions, status);
   }
   window.CareerV1 = { demo, headers, url, guide, complete };
   async function launch(control, status) {

@@ -435,6 +435,23 @@ def _review_raster(original, changed, pages, *, exact):
     return round(greatest, 6)
 
 
+def preview_pages(payload):
+    binary = shutil.which('pdftoppm')
+    if not binary:
+        return []
+    pages = len(_pdf_pages(payload))
+    with TemporaryDirectory(prefix='resume-preview-') as folder:
+        base = Path(folder).resolve()
+        pdf = base / 'preview.pdf'
+        pdf.write_bytes(payload)
+        _run([binary, '-scale-to', '1100', '-f', '1', '-l', str(pages), '-png',
+              str(pdf), str(base / 'page')], timeout=30)
+        images = sorted(base.glob('page-*.png'))
+        if len(images) != pages or sum(image.stat().st_size for image in images) > 12_000_000:
+            raise ValueError('页面预览不完整或文件过大。可打开完整 PDF 查看。')
+        return [image.read_bytes() for image in images]
+
+
 def _validate_replacements(replacements):
     result = []
     for old, new in replacements:

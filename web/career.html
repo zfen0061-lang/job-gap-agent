@@ -6,12 +6,13 @@
   <title>从档案找岗位 · Job Gap Agent</title>
   <link rel="stylesheet" href="/assets/style.css">
   <link rel="stylesheet" href="/assets/career.css">
+  <link rel="stylesheet" href="/assets/workbench.css">
   <script src="/assets/career-v1.js" defer></script>
   <script src="/assets/career.js" defer></script>
 </head>
 <body>
   <main class="opportunity-page">
-    <nav aria-label="页面导航"><a href="/">投递前体检</a> <a href="/companies">企业目录</a> <a href="/profile">个人职业档案</a> <a href="/career/resumes">简历版本</a> <a href="/career/activity">投递记录与反馈</a></nav>
+    <nav aria-label="页面导航"><a href="/">职业工作台</a> <a href="/companies">企业目录</a> <a href="/profile">个人职业档案</a> <a href="/career/diagnosis">竞争力诊断</a> <a href="/career/resumes">简历版本</a> <a href="/career/activity">投递记录与反馈</a></nav>
     <header class="opportunity-header">
       <div>
         <h1>从档案找岗位</h1>
@@ -56,10 +57,27 @@
       <div id="bc-project-list"></div>
     </details>
     <section id="bc-next-question" class="panel" aria-label="可选补充问题" hidden></section>
+    <section class="panel career-portrait" aria-labelledby="career-portrait-title">
+      <div class="opportunity-section-header">
+        <div>
+          <h2 id="career-portrait-title">我的职业画像</h2>
+          <p id="career-portrait-summary" class="muted">正在从已确认档案读取…</p>
+        </div>
+        <a href="/profile" data-career-link>核对职业档案</a>
+      </div>
+      <div id="career-portrait-facts"></div>
+      <h3>建议求职方向</h3>
+      <p class="muted">把合适的方向加入本次搜索，或移除暂时不考虑的方向。最多选择 6 个。</p>
+      <div id="career-portrait-directions" class="career-direction-cards"></div>
+      <div class="actions">
+        <button type="button" class="secondary" id="career-refresh-directions">重新识别方向</button>
+        <button type="button" class="secondary" id="career-reset-directions">恢复已移除方向</button>
+      </div>
+    </section>
     <div class="opportunity-entries" id="job-search">
       <section class="panel" aria-labelledby="auto-search-title">
         <h2 id="auto-search-title">根据我的档案找工作</h2>
-        <p class="muted">可先用已经确认的事实。系统会从多个可能方向寻找，最多推荐 10 条。</p>
+        <p class="muted">无需密钥。用已确认的事实搜索公开招聘来源，最多推荐 10 条。已有目标时可直接<a href="#job-target-title">粘贴岗位原文</a>。</p>
         <form id="bc-search-form">
           <details class="opportunity-options">
           <summary>设置方向与偏好（选填）</summary>
@@ -72,16 +90,46 @@
             <label for="bc-industry">意向行业<input type="text" id="bc-industry" maxlength="60"></label>
             <label for="bc-salary">最低薪资偏好<input type="number" id="bc-salary" min="1" max="20000000" placeholder="金额（元）"></label>
             <label for="bc-salary-unit">薪资单位<select id="bc-salary-unit"><option value="day">每天</option><option value="month">每月</option><option value="year">每年</option></select></label>
-            <label for="bc-degree">学历<select id="bc-degree"><option value="">待确认</option><option value="associate">专科</option><option value="bachelor">本科</option><option value="master">硕士</option><option value="doctor">博士</option></select></label>
-            <label for="bc-institution">院校背景<select id="bc-institution"><option value="">未填写</option><option value="general">普通本科</option><option value="non_key">双非</option><option value="211">211</option><option value="985">985</option><option value="double_first_class">双一流</option></select></label>
+            <label for="bc-degree">学历<select id="bc-degree"><option value="">待确认</option><option value="vocational">中职</option><option value="associate">专科 / 高职</option><option value="bachelor">本科</option><option value="master">硕士</option><option value="doctor">博士</option></select></label>
+            <label for="bc-institution">院校背景<select id="bc-institution"><option value="">未填写</option><option value="general">普通本科</option><option value="tier_one">一本</option><option value="tier_two">二本</option><option value="non_key">双非</option><option value="211">211</option><option value="985">985</option><option value="double_first_class">双一流</option></select></label>
             <label for="bc-degree-origin">学历取得地区<select id="bc-degree-origin"><option value="">未填写</option><option value="domestic">境内</option><option value="overseas">境外</option></select></label>
             <label for="bc-major">专业<input id="bc-major" maxlength="80"></label>
             <label for="bc-experience">相关工作年限<input type="number" id="bc-experience" min="0" max="60" placeholder="按你实际具备的工作年限填写"></label>
             <label for="bc-year">毕业届次<input type="number" id="bc-year" min="2000" max="2100"></label>
             <label for="bc-days">每周出勤<input type="number" id="bc-days" min="1" max="7"></label>
             <label for="bc-months">可实习月数<input type="number" id="bc-months" min="1" max="36"></label>
+            <label for="bc-scoring">岗位评分权重<select id="bc-scoring"><option value="v3.0">综合匹配</option><option value="v3.0-practice">重视项目与经历</option></select></label>
           </div>
-          <label for="bc-technology">技术方向（选填）</label>
+          <details>
+            <summary>学校、学位与求职阶段（选填）</summary>
+            <div class="opportunity-preferences">
+              <label>学校<input id="bc-school" name="school_name" maxlength="120" autocomplete="off"></label>
+              <label>学校所在国家或地区<input id="bc-country" name="school_country" maxlength="80" autocomplete="off"></label>
+              <label>学位名称<input id="bc-degree-name" name="degree_name" maxlength="100" autocomplete="off"></label>
+              <label>毕业月份<input type="number" id="bc-graduation-month" min="1" max="12" inputmode="numeric"></label>
+              <label>教育路径<select id="bc-track"><option value="">未填写</option><option value="vocational">中职</option><option value="higher_vocational">高职</option><option value="top_up">专升本</option><option value="joint_program">中外合作办学</option></select></label>
+              <label>求职阶段<select id="bc-stage"><option value="">未填写</option><option value="student">在读</option><option value="new_graduate">应届</option><option value="past_graduate">往届</option><option value="career_change">转专业或转行</option><option value="experienced">已有工作经历</option></select></label>
+            </div>
+          </details>
+          <label for="bc-company-type">意向企业类型（选填）
+            <select id="bc-company-type">
+              <option value="">不限</option><option value="international">国际企业和外企</option>
+              <option value="top_tech">头部互联网与科技</option><option value="growth_tech">中小型科技与成长企业</option>
+              <option value="ai_robotics">AI 与机器人</option><option value="established_software">成熟软件企业</option>
+              <option value="software_services">软件服务</option><option value="industrial">制造与工业</option>
+              <option value="finance">银行与金融</option><option value="consumer">消费与零售</option>
+              <option value="media">传媒与内容</option><option value="professional">咨询与专业服务</option>
+              <option value="health">健康与医药</option><option value="built">建筑与工程</option>
+              <option value="logistics">物流与供应链</option><option value="travel">旅游与酒店</option>
+            </select>
+          </label>
+          <div class="opportunity-preferences">
+            <label>跨专业<select id="bc-cross"><option value="">未设置</option><option value="yes">接受</option><option value="no">暂不拓展</option></select></label>
+            <label>出差<select id="bc-travel"><option value="">未设置</option><option value="yes">可接受</option><option value="no">不接受</option></select></label>
+            <label>远程工作<select id="bc-remote"><option value="">未设置</option><option value="yes">优先远程</option><option value="no">优先现场</option></select></label>
+            <label>异地搬迁<select id="bc-relocation"><option value="">未设置</option><option value="yes">可接受</option><option value="no">不接受</option></select></label>
+          </div>
+          <label for="bc-technology">关注技能（选填）</label>
           <input type="text" id="bc-technology" maxlength="100" placeholder="逗号分隔">
           </details>
           <button type="submit">搜索匹配岗位</button>
@@ -106,7 +154,20 @@
     <section id="bc-results" aria-labelledby="bc-results-title" hidden>
       <h2 id="bc-results-title" tabindex="-1">岗位匹配</h2>
       <p id="bc-search-explanation"></p>
+      <section id="bc-zero-context" class="panel" aria-labelledby="bc-zero-title" hidden>
+        <h3 id="bc-zero-title">本次搜索详情</h3>
+        <div id="bc-zero-details"></div>
+      </section>
+      <div id="bc-strategy-filters" class="strategy-filters" role="group" aria-label="按申请策略筛选" hidden>
+        <button type="button" class="secondary" data-strategy="all" aria-pressed="true">全部</button>
+        <button type="button" class="secondary" data-strategy="match" aria-pressed="false">匹配机会</button>
+        <button type="button" class="secondary" data-strategy="stretch" aria-pressed="false">冲刺机会</button>
+        <button type="button" class="secondary" data-strategy="expand" aria-pressed="false">拓展机会</button>
+      </div>
+      <p id="bc-strategy-count" role="status" aria-live="polite"></p>
       <div id="bc-recommendations"></div>
+      <details id="bc-explore" class="panel" hidden><summary>可核对的方向探索岗位</summary><div id="bc-explore-cards"></div></details>
+      <details id="bc-search-trace" class="panel" hidden><summary>查看公开搜索过程</summary><div id="bc-search-stages"></div></details>
       <details id="bc-other-results" class="panel" hidden>
         <summary>待验证、失效或有明确冲突的岗位</summary>
         <div id="bc-excluded"></div>

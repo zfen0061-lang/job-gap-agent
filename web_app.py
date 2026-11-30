@@ -66,7 +66,7 @@ class TargetedReviewInput(ExportInput):
 def required_key() -> str:
     key = read_api_key()
     if not key:
-        raise ValueError('请先在项目的 .env 中配置 DeepSeek API Key，也可以直接试用样例。')
+        raise ValueError('此体检功能需要 DeepSeek API Key。可点「试用离线样例」，或进入职业工作台使用无需密钥的岗位核对和简历定制。')
     return key
 
 

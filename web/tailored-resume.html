@@ -46,7 +46,10 @@
               <input type="file" id="tailor-template" accept=".docx,.pdf">
             </div>
             <p id="tailor-export-note" class="muted">保真模式逐项校验，达到要求后才能下载。建议优先使用 Word 原稿。</p>
-            <button id="tailor-download" type="button">检查并导出</button>
+            <div class="actions">
+              <button id="tailor-final-preview" type="button" class="secondary">查看最终预览</button>
+              <button id="tailor-download" type="button">检查并导出</button>
+            </div>
             <div id="tailor-quality"></div>
           </section>
         </aside>
@@ -77,6 +80,15 @@
           </section>
         </div>
       </div>
+      <section id="tailor-final-document" class="panel" tabindex="-1" aria-labelledby="tailor-final-title" hidden>
+        <div class="tailor-review-header">
+          <h2 id="tailor-final-title">导出前版式预览</h2>
+          <a href="#tailor-export">返回导出设置</a>
+        </div>
+        <p id="tailor-final-note"></p>
+        <div id="tailor-final-pages"></div>
+        <a id="tailor-final-open" target="_blank" rel="noopener" hidden>在新标签页打开 PDF 预览</a>
+      </section>
       <section id="growth" class="panel growth-panel" aria-labelledby="growth-title">
         <div class="tailor-review-header">
           <div><h2 id="growth-title">求职竞争力与提升计划</h2><p id="growth-status" class="muted"></p></div>

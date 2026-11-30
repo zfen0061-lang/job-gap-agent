@@ -1,0 +1,91 @@
+[
+  {
+    "id": "associate_computer",
+    "education": "计算机科学与技术 专科 2027届",
+    "practice": "使用 FastAPI 开发并交付接口。",
+    "direction": "backend",
+    "title": "SYNTHETIC 后端开发实习",
+    "skill": "FastAPI",
+    "gap": "Redis",
+    "degree": "associate"
+  },
+  {
+    "id": "tier_two_marketing",
+    "education": "市场营销 本科 2027届",
+    "practice": "完成品牌策划并输出市场报告。",
+    "direction": "brand",
+    "title": "SYNTHETIC 品牌策划实习",
+    "skill": "品牌策划",
+    "gap": "媒介投放",
+    "jd_gap": "媒体投放",
+    "degree": "bachelor",
+    "school": "tier_two"
+  },
+  {
+    "id": "non_key_media",
+    "education": "新闻传播 本科 2027届",
+    "practice": "完成内容策划并交付栏目样例。",
+    "direction": "content",
+    "title": "SYNTHETIC 内容编辑",
+    "skill": "内容策划",
+    "gap": "新闻采编",
+    "degree": "bachelor",
+    "school": "non_key"
+  },
+  {
+    "id": "key_computing",
+    "education": "计算机科学与技术 本科 2027届",
+    "practice": "使用 Python 开发脚本，使用 pytest 测试接口。",
+    "direction": "software",
+    "title": "SYNTHETIC 软件研发",
+    "skill": "Python",
+    "gap": "Docker",
+    "degree": "bachelor",
+    "school": "985"
+  },
+  {
+    "id": "key_finance_master",
+    "education": "金融学 硕士 2027届",
+    "practice": "完成信用评估并记录复核流程。",
+    "direction": "risk",
+    "title": "SYNTHETIC 金融风控",
+    "skill": "信用评估",
+    "gap": "反洗钱",
+    "degree": "master",
+    "school": "211"
+  },
+  {
+    "id": "overseas_bachelor",
+    "education": "数字媒体艺术 本科 2027届",
+    "practice": "完成视觉设计并交付样板。",
+    "direction": "visual",
+    "title": "SYNTHETIC 视觉设计",
+    "skill": "视觉设计",
+    "gap": "插画",
+    "degree": "bachelor",
+    "school": null,
+    "origin": "overseas"
+  },
+  {
+    "id": "overseas_master",
+    "education": "统计学 硕士 2027届",
+    "practice": "完成统计分析并输出报告。",
+    "direction": "analytics_stats",
+    "title": "SYNTHETIC 统计分析师",
+    "skill": "统计分析",
+    "gap": "抽样设计",
+    "degree": "master",
+    "school": null,
+    "origin": "overseas"
+  },
+  {
+    "id": "history_career_change",
+    "education": "历史学 本科 2027届",
+    "practice": "完成资料研究并输出带来源的报告。",
+    "direction": "research_support",
+    "title": "SYNTHETIC 研究助理",
+    "skill": "资料研究",
+    "gap": "档案整理",
+    "degree": "bachelor"
+  }
+]

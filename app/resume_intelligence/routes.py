@@ -1,4 +1,5 @@
 import io
+from base64 import b64encode
 import json
 from dataclasses import asdict
 from pathlib import Path
@@ -20,7 +21,14 @@ from .storage import ResumeStore, VersionConflict, VersionNotFound
 
 resumes = Blueprint('resume_intelligence', __name__)
 resumes.before_request(restrict_local_access)
-resumes.after_request(no_profile_cache)
+@resumes.after_request
+def resume_response_policy(response):
+    response = no_profile_cache(response)
+    if request.endpoint == 'resume_intelligence.resume_page':
+        # Preview images are rendered from the checked PDF and stay inside this origin.
+        response.headers['Content-Security-Policy'] += "; img-src 'self' blob:"
+    return response
+
 resumes.register_error_handler(VersionNotFound, lambda error: ({'error': str(error)}, 404))
 resumes.register_error_handler(ProfileNotFound, lambda error: ({'error': str(error)}, 404))
 resumes.register_error_handler(VersionConflict, lambda error: ({'error': str(error)}, 409))
@@ -252,11 +260,14 @@ def template_plan(sections, decisions):
 
 @resumes.post('/api/career/resumes/<int:version_id>/export')
 def export_version(version_id):
-    from .fidelity import QualityError, export_preserving, render_standard
+    from .fidelity import QualityError, export_preserving, preview_pages, render_standard
     from .generation import render_resume
 
     fmt = request.args.get('format', 'pdf')
     mode = request.args.get('mode', 'preserve')
+    preview = request.args.get('preview')
+    if preview in ('1', 'pages') and fmt != 'pdf':
+        raise ValueError('最终预览使用 PDF 格式。')
     if fmt not in ('pdf', 'docx') or mode not in ('preserve', 'standard'):
         raise ValueError('请选择 PDF 或 DOCX，以及所需排版方式。')
     data = store().version(version_id)['data']
@@ -265,7 +276,11 @@ def export_version(version_id):
     sections = data['draft']['sections']
     report = {'mode': mode}
     if mode == 'standard':
-        content = render_standard(render_resume(sections, decisions), fmt)
+        try:
+            content = render_standard(render_resume(sections, decisions), fmt)
+            report.update(passed=True, checks=['审核后的简历文字完整性'])
+        except QualityError as error:
+            return {'error': str(error), 'quality': error.report}, 422
     else:
         filename, source = read_upload('template')
         try:
@@ -282,8 +297,15 @@ def export_version(version_id):
         except ValueError as error:
             return {'error': str(error)}, 422
     check_refs(data)
+    if preview == 'pages':
+        try:
+            images = preview_pages(content)
+        except ValueError:
+            images = []
+        return {'pages': [b64encode(image).decode('ascii') for image in images],
+                'pdf': None if images else b64encode(content).decode('ascii'), 'quality': report}
     media = 'application/pdf' if fmt == 'pdf' else 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
-    response = send_file(io.BytesIO(content), mimetype=media, as_attachment=True,
+    response = send_file(io.BytesIO(content), mimetype=media, as_attachment=preview != '1',
                          download_name=f'tailored-resume-{version_id}.{fmt}')
     quality = json.dumps(report, ensure_ascii=True, separators=(',', ':'))
     response.headers['X-Resume-Quality'] = quality if len(quality) <= 7000 else '{"mode":"preserve","passed":true}'

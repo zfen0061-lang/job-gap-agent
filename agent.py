@@ -108,8 +108,8 @@ STATUS_CN = {'matched': '证据覆盖', 'partial': '证据部分覆盖', 'missin
 SALARY_UNIT = re.compile(r'元|人民币|[¥￥$€£]|\b(?:CNY|RMB|USD|HKD|AUD|EUR|GBP)\b|\d\s*[k万千]', re.I)
 
 
-def read_api_key() -> str:
-    key = os.getenv('DEEPSEEK_API_KEY', '').strip()
+def read_api_key(variable: str = 'DEEPSEEK_API_KEY') -> str:
+    key = os.getenv(variable, '').strip()
     if key:
         return key
     env_file = Path(__file__).with_name('.env')
@@ -119,7 +119,7 @@ def read_api_key() -> str:
         return ''
     for line in lines:
         name, separator, value = line.partition('=')
-        if separator and name.strip() == 'DEEPSEEK_API_KEY':
+        if separator and name.strip() == variable:
             value = value.strip()
             if len(value) >= 2 and value[0] in {'"', "'"} and value[-1] == value[0]:
                 value = value[1:-1]

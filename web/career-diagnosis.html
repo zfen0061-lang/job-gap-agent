@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#edf2f6">
+  <title>我的求职竞争力 · Job Gap Agent</title>
+  <link rel="stylesheet" href="/assets/style.css">
+  <link rel="stylesheet" href="/assets/workbench.css">
+  <link rel="stylesheet" href="/assets/diagnosis.css">
+  <script src="/assets/career-v1.js" defer></script>
+  <script src="/assets/career-diagnosis.js" defer></script>
+</head>
+<body>
+  <a class="workspace-skip" href="#diagnosis">跳到诊断</a>
+  <main class="workspace-home" id="diagnosis">
+    <nav class="workspace-nav" aria-label="产品导航">
+      <a class="workspace-brand" href="/"><span aria-hidden="true">JG</span> Job Gap Agent</a>
+      <div class="workspace-nav-links">
+        <a href="/career">发现岗位</a><a href="/profile">职业档案</a>
+        <a href="/career/resumes">简历中心</a><a href="/career/activity">求职管理</a>
+      </div>
+    </nav>
+    <header class="workspace-lead">
+      <div><h1>我的求职竞争力</h1><p>用已确认经历核对目标岗位，选择接下来值得投入的方向。</p></div>
+      <a class="workspace-primary" href="/career#job-search">寻找真实岗位</a>
+    </header>
+    <section class="panel" aria-labelledby="diagnosis-settings">
+      <h2 id="diagnosis-settings">选择诊断目标</h2>
+      <form id="diagnosis-form">
+        <div class="diagnosis-controls">
+          <label>职业方向<select id="diagnosis-direction" name="direction"><option value="">从档案识别</option></select></label>
+          <label>提升计划<select id="diagnosis-days" name="days"><option>30</option><option>60</option><option selected>90</option></select></label>
+        </div>
+        <details id="diagnosis-jd-group">
+          <summary>核对一份具体岗位</summary>
+          <p id="diagnosis-target-link" hidden></p>
+          <label>岗位名称（选填）<input id="diagnosis-title" name="title" maxlength="160" autocomplete="off"></label>
+          <label>岗位正文<textarea id="diagnosis-jd" name="jd" rows="5" maxlength="16000" placeholder="粘贴官方 JD 或岗位说明…"></textarea></label>
+        </details>
+        <label class="diagnosis-save"><input type="checkbox" id="diagnosis-save" name="save" checked> 保存本次诊断摘要</label>
+        <button type="submit" id="diagnosis-submit">生成诊断</button>
+      </form>
+      <p id="diagnosis-status" role="status" aria-live="polite"></p>
+    </section>
+    <div id="diagnosis-result" hidden></div>
+    <section class="panel"><h2>诊断历史</h2><div id="diagnosis-history"></div></section>
+  </main>
+</body>
+</html>

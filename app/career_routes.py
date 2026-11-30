@@ -8,14 +8,19 @@ from pydantic import Field, model_validator
 from werkzeug.exceptions import RequestEntityTooLarge
 
 from agent import read_api_key
-from company_registry import directory_companies
+from career_catalog import DEFAULT_SCORING, load_catalog, ranking_profiles
+from company_registry import directory_companies, recruitment_source
 from jd_sources import DeepSeekJobSource, Job
 from job_discovery import public_link
 from report_features import CandidateProfile, StrictModel
 
 from .career.discovery import load_career_job
-from .career.matching import CareerPreferences, analyze_job, recommend_from_profile
-from .career_state import CareerState
+from .career.public_search import BraveJobSearch
+from .career.diagnosis import diagnose
+from .career.diagnosis_history import DiagnosisHistory
+from .career.matching import LABELS, CareerPreferences, analyze_job, career_portrait, recommend_from_profile
+from .career.strategy import source_status
+from .career_state import CareerState, HIDE_FEEDBACK, JOB_FEEDBACK
 from .resume_profile.extractor import MAX_FILE_BYTES
 from .resume_profile.importers import fetch_github, parse_note, parse_upload, read_job_document
 from .resume_profile.models import reject_secret
@@ -88,10 +93,13 @@ class SearchOptions(StrictModel):
 
     @model_validator(mode='after')
     def safe_preference_terms(self):
-        for word in self.profile.cities + self.preferences.industries + self.preferences.skills:
+        for word in self.profile.cities + self.preferences.industries + self.preferences.skills + self.preferences.company_types:
             if not word.strip() or len(word) > 100:
                 raise ValueError('城市、行业和技术方向请填写简短的关键词。')
             reject_secret(word)
+        for value in (self.profile.school_name, self.profile.school_country, self.profile.major, self.profile.degree_name):
+            if value:
+                reject_secret(value)
         return self
 
 
@@ -99,6 +107,38 @@ class TargetOptions(SearchOptions):
     url: str = Field(default='', max_length=2048)
     title: str = Field(default='', max_length=160)
     jd: str = Field(default='', max_length=16000)
+
+
+class DiagnosisOptions(StrictModel):
+    direction: str | None = Field(default=None, max_length=60)
+    days: Literal[30, 60, 90] = 90
+    title: str = Field(default='', max_length=160)
+    jd: str = Field(default='', max_length=16000)
+    job_id: str | None = Field(default=None, pattern=r'^[0-9a-f]{64}$')
+    jd_version_id: str | None = Field(default=None, pattern=r'^[0-9a-f]{64}$')
+    save: bool = True
+
+    @model_validator(mode='after')
+    def valid_source(self):
+        if bool(self.job_id) != bool(self.jd_version_id) or self.job_id and self.jd:
+            raise ValueError('请选择一个本机岗位版本，或者粘贴一个岗位正文。')
+        if self.direction and self.direction not in LABELS:
+            raise ValueError('请选择职业目录中的方向。')
+        return self
+
+
+class RecheckJob(StrictModel):
+    jd_version_id: str = Field(pattern=r'^[0-9a-f]{64}$')
+
+
+class JobFeedback(StrictModel):
+    reason: str | None = Field(default=None, max_length=30)
+
+    @model_validator(mode='after')
+    def known_reason(self):
+        if self.reason is not None and self.reason not in JOB_FEEDBACK:
+            raise ValueError('请选择列表中的岗位反馈。')
+        return self
 
 
 class Favorite(StrictModel):
@@ -123,7 +163,9 @@ def job_source():
     if factory is not None:
         return factory()
     key = read_api_key()
-    return DeepSeekJobSource(key) if key else None
+    reader = DeepSeekJobSource(key) if key else None
+    search_key = read_api_key('BRAVE_SEARCH_API_KEY')
+    return BraveJobSearch(search_key, reader) if search_key else reader
 
 
 def read_upload(field):
@@ -148,7 +190,8 @@ def companies_page():
 
 @career.get('/api/career/companies')
 def company_directory():
-    return {'companies': directory_companies()}
+    coverage = request.args.get('coverage')
+    return {'companies': directory_companies(coverage == 'v3', latest=coverage == 'v31', reviewed=coverage == 'v32')}
 
 
 @career.get('/api/career/overview')
@@ -172,7 +215,7 @@ def overview():
             suggested = {'project': project, 'question': missing}
             if missing['key'] == 'contribution':
                 break
-    return {
+    result = {
         'stats': snapshot['stats'],
         'facts': snapshot['facts'],
         **workspace,
@@ -181,6 +224,78 @@ def overview():
         'job_options': local_jobs().preferences(),
         'directions': DIRECTIONS,
     }
+    coverage = request.args.get('coverage')
+    if coverage in ('v3', 'v32'):
+        options = SearchOptions.model_validate(result['job_options'] or {})
+        settings = options.preferences.model_copy(update={'scoring_version': options.preferences.scoring_version or DEFAULT_SCORING})
+        result.update(directions=LABELS, career_groups=load_catalog(coverage == 'v32')['groups'], scoring_versions=list(ranking_profiles()),
+                      portrait=career_portrait(archive.confirmed_facts(), options.profile, settings))
+    return result
+
+
+@career.post('/api/career/portrait')
+def refresh_career_portrait():
+    options = SearchOptions.model_validate(request.get_json())
+    settings = options.preferences.model_copy(update={'scoring_version': options.preferences.scoring_version or DEFAULT_SCORING})
+    return career_portrait(repository().confirmed_facts(), options.profile, settings)
+
+
+@career.get('/api/career/workbench')
+def workbench_data():
+    archive = repository()
+    snapshot = archive.snapshot()
+    state = local_jobs()
+    options = SearchOptions.model_validate(state.preferences() or {})
+    settings = options.preferences.model_copy(update={'scoring_version': options.preferences.scoring_version or DEFAULT_SCORING})
+    portrait = career_portrait(archive.confirmed_facts(), options.profile, settings)
+    companies = directory_companies(reviewed=True)
+    return {'stats': snapshot['stats'], 'degree': portrait['degree'],
+            'graduation_year': portrait['graduation_year'],
+            'majors': [row['name'] for row in portrait['majors']],
+            'directions': [row['label'] for row in portrait['directions']],
+            'companies': {'total': len(companies), 'verified': sum(row['status'] == 'verified' for row in companies)},
+            **state.dashboard()}
+
+
+@career.get('/career/diagnosis')
+def diagnosis_page():
+    return send_from_directory(current_app.static_folder, 'career-diagnosis.html')
+
+
+def diagnosis_history():
+    return DiagnosisHistory(local_jobs().path.with_name('career-diagnoses.sqlite3'))
+
+
+@career.get('/api/career/diagnosis')
+def get_diagnosis_history():
+    return {'directions': LABELS, 'history': diagnosis_history().recent()}
+
+
+@career.post('/api/career/diagnosis')
+def run_diagnosis():
+    options = DiagnosisOptions.model_validate(request.get_json())
+    archive = repository()
+    facts = archive.confirmed_facts()
+    state = local_jobs()
+    preferences = SearchOptions.model_validate(state.preferences() or {})
+    settings = preferences.preferences.model_copy(update={
+        'directions': [options.direction] if options.direction else [],
+        'scoring_version': preferences.preferences.scoring_version or DEFAULT_SCORING,
+    })
+    job = None
+    if options.job_id:
+        saved = state.job_version(options.job_id, options.jd_version_id)
+        if not saved or not saved['jd']:
+            return {'error': '本机没有这份岗位正文。请粘贴可核对的 JD。'}, 404
+        job = Job(saved['title'], saved['jd'], saved.get('url'), 'snapshot')
+    elif options.jd:
+        job = Job(reject_secret(options.title) or '自定义岗位', reject_secret(options.jd), retrieval='user_provided')
+    result = diagnose(facts, preferences.profile, settings, days=options.days, job=job, samples=state.verified_snapshots())
+    if options.save:
+        diagnosis_history().save(result)
+    if options.job_id:
+        result['job_context'] = {'job_id': options.job_id, 'jd_version_id': options.jd_version_id}
+    return result
 
 
 @career.post('/api/profile/import-drafts')
@@ -280,8 +395,19 @@ def search_opportunities():
         facts, job_source(), profile=options.profile, preferences=options.preferences,
         discover=current_app.config.get('CAREER_DISCOVER'),
     )
-    for bucket in ('results', 'pending', 'excluded', 'expired'):
-        result[bucket] = state.save_cards(result[bucket])
+    for bucket in ('results', 'pending', 'excluded', 'expired', 'explore'):
+        if bucket in result:
+            result[bucket] = state.save_cards(result[bucket])
+    hidden = [card for card in result['results'] + result.get('explore', [])
+              if card.get('feedback') in HIDE_FEEDBACK]
+    if hidden:
+        result['results'] = [card for card in result['results'] if card not in hidden]
+        if 'explore' in result:
+            result['explore'] = [card for card in result['explore'] if card not in hidden]
+        result['notices'].append(f'已按你的反馈隐藏 {len(hidden)} 条岗位，原岗位记录仍保存在本机。')
+        if summary := result.get('search_summary'):
+            summary['reasons']['hidden_feedback'] = len(hidden)
+            summary['manual_jd'] = not result['results']
     return result
 
 
@@ -305,9 +431,9 @@ def analyze_opportunity():
         title = reject_secret(options.title.strip()) or '自带岗位'
         job = Job(title, jd, url, 'user_provided')
     elif url:
-        fetcher = current_app.config.get('CAREER_FETCH_JOB', load_career_job)
+        fetcher = current_app.config.get('CAREER_FETCH_JOB')
         try:
-            job = fetcher(job_source(), url)
+            job = (fetcher or load_career_job)(job_source(), url)
         except (ValueError, RuntimeError) as error:
             expired = any(marker in str(error) for marker in ('已失效', '已下线', '结束招聘', '岗位已结束'))
             return {'results': [], 'excluded': [], 'directions': [], 'notices': [str(error)],
@@ -327,6 +453,47 @@ def unverified_job(url, expired, reason):
         'url': url, 'jd': '', 'verification': 'expired' if expired else 'pending', 'verification_note': reason,
         'checked_at': datetime.now(timezone.utc).isoformat(),
     }
+
+
+@career.post('/api/career/opportunities/<job_id>/recheck')
+def recheck_job(job_id):
+    from .career.demo import is_demo
+
+    if is_demo():
+        raise ValueError('演示岗位使用本地合成数据。')
+    payload = RecheckJob.model_validate(request.get_json())
+    state = local_jobs()
+    card = state.job_version(job_id, payload.jd_version_id)
+    if not card:
+        raise ProfileNotFound('未找到这份岗位快照。')
+    url = card.get('url')
+    if not url or not recruitment_source(url):
+        raise ValueError('只能重新核验已登记来源的公开岗位详情。')
+    fetcher = current_app.config.get('CAREER_FETCH_JOB')
+    options = SearchOptions.model_validate(state.preferences())
+    try:
+        job = fetcher(None, url) if fetcher else load_career_job(None, url, static_only=True)
+        if job.url != url:
+            raise ValueError('招聘来源返回的链接和原岗位不一致。')
+        updated = analyze_job(job, repository().confirmed_facts(), profile=options.profile, preferences=options.preferences)
+    except (ValueError, RuntimeError) as error:
+        reason = str(error)
+        closed = any(word in reason for word in ('已失效', '已下线', '结束招聘', '岗位已结束'))
+        missing = '(HTTP 404)' in reason or '（HTTP 404）' in reason
+        verification = 'expired' if closed else 'pending'
+        updated = {**card, 'checked_at': datetime.now(timezone.utc).isoformat(), 'verification_note': reason,
+                   'verification': verification, 'source_status': source_status(True, verification, ''),
+                   'link_check': 'closed' if closed else 'missing' if missing else 'unreachable'}
+    result, = state.save_cards([updated])
+    return {'job': result}
+
+
+@career.post('/api/career/opportunities/<job_id>/feedback')
+def save_job_feedback(job_id):
+    payload = JobFeedback.model_validate(request.get_json())
+    if not local_jobs().job_feedback(job_id, payload.reason):
+        raise ProfileNotFound('未找到这份岗位快照。')
+    return {'reason': payload.reason, 'hidden_from_search': payload.reason in HIDE_FEEDBACK}
 
 
 @career.get('/api/career/opportunities/favorites')

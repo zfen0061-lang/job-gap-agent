@@ -120,6 +120,8 @@ function syncReview() {
   ui("tailor-save").disabled = !canEdit() || !dirty;
   ui("tailor-accept-all").disabled = !canEdit() || all.every((item) => decisions[item.id]);
   ui("tailor-download").disabled = dirty || current.outdated || Object.keys(current.data.decisions).length !== all.length;
+  ui("tailor-final-preview").disabled = ui("tailor-download").disabled;
+  if (ui("tailor-download").disabled) clearFinalPreview();
 }
 
 function mark(item, decision, text) {
@@ -184,6 +186,7 @@ function renderReview() {
 }
 
 async function readVersion(id) {
+  clearFinalPreview();
   const data = await apiDE(path + "/" + id);
   current = { ...data.version, outdated: data.outdated_facts.length > 0 };
   decisions = { ...current.data.decisions };
@@ -265,26 +268,82 @@ ui("tailor-save").onclick = (event) => action(event.currentTarget, "正在核验
   await readVersion(version.id);
   return "已保存为新的审核版本。";
 });
+const previewURLs = [];
+function clearFinalPreview() {
+  for (const url of previewURLs.splice(0)) URL.revokeObjectURL(url);
+  ui("tailor-final-document").hidden = true;
+  ui("tailor-final-pages").replaceChildren();
+  ui("tailor-final-open").removeAttribute("href");
+  ui("tailor-final-open").hidden = true;
+}
+
+function localPreviewURL(value, type) {
+  const bytes = Uint8Array.from(atob(value), (letter) => letter.charCodeAt(0));
+  const url = URL.createObjectURL(new Blob([bytes], {type}));
+  previewURLs.push(url);
+  return url;
+}
+
+ui("tailor-template").addEventListener("change", clearFinalPreview);
 ui("tailor-mode").onchange = () => {
+  clearFinalPreview();
   const preserve = ui("tailor-mode").value === "preserve";
   ui("tailor-template-field").hidden = !preserve;
   ui("tailor-export-note").textContent = preserve ? "逐项校验原稿版式和拟修改文字。"
     : "使用本版审核过的内容生成新的单栏文档。";
   showQuality();
 };
-ui("tailor-download").onclick = (event) => action(event.currentTarget, "正在检查文档并生成文件…", async () => {
-  const format = ui("tailor-format").value, mode = ui("tailor-mode").value;
+async function exportDocument(format, preview = false) {
+  const mode = ui("tailor-mode").value;
   let body = {};
-  showQuality();
   if (mode === "preserve") {
     const file = ui("tailor-template").files[0];
     if (!file) throw new Error("请先选择原 DOCX 或有文字层的 PDF。");
     body = new FormData();
     body.set("template", file);
   }
+  const query = new URLSearchParams({format, mode, ...(preview ? {preview:"pages"} : {})});
+  const response = await requestDE(path + "/" + current.id + "/export?" + query, "POST", body);
+  const quality = response.headers.get("X-Resume-Quality");
+  if (quality) showQuality(JSON.parse(quality));
+  return preview ? response.json() : response.blob();
+}
+
+ui("tailor-final-preview").onclick = (event) => action(event.currentTarget, "正在生成并检查预览…", async () => {
+  clearFinalPreview();
+  showQuality();
+  const version = current.id, mode = ui("tailor-mode").value, file = ui("tailor-template").files[0];
   try {
-    const response = await requestDE(path + "/" + current.id + "/export?" + new URLSearchParams({ format, mode }), "POST", body);
-    const url = URL.createObjectURL(await response.blob());
+    const content = await exportDocument("pdf", true);
+    if (current.id !== version || mode !== ui("tailor-mode").value || dirty ||
+        file !== ui("tailor-template").files[0]) return;
+    showQuality(content.quality);
+    for (const [index, page] of content.pages.entries()) {
+      const image = node("img");
+      image.src = localPreviewURL(page, "image/png");
+      image.alt = "已通过检查的简历预览 · 第 " + (index + 1) + " 页";
+      ui("tailor-final-pages").append(image);
+    }
+    if (content.pdf) {
+      ui("tailor-final-open").href = localPreviewURL(content.pdf, "application/pdf");
+      ui("tailor-final-open").hidden = false;
+    }
+    ui("tailor-final-note").textContent = mode === "preserve" ? "核对照片、联系方式、分页和原稿版式后再导出。"
+      : "标准排版使用所选简历文字。需要保留原稿照片或分栏时，请切换保真模式。";
+    ui("tailor-final-document").hidden = false;
+    ui("tailor-final-document").focus();
+    return "最终预览已通过检查。";
+  } catch (error) {
+    showQuality(error.quality);
+    throw error;
+  }
+});
+
+ui("tailor-download").onclick = (event) => action(event.currentTarget, "正在检查文档并生成文件…", async () => {
+  const format = ui("tailor-format").value;
+  showQuality();
+  try {
+    const url = URL.createObjectURL(await exportDocument(format));
     const link = node("a");
     link.href = url;
     link.download = "tailored-resume-" + current.id + "." + format;
@@ -292,8 +351,6 @@ ui("tailor-download").onclick = (event) => action(event.currentTarget, "正在�
     link.click();
     link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 10000);
-    const quality = response.headers.get("X-Resume-Quality");
-    if (quality) showQuality(JSON.parse(quality));
     return "已生成下载。";
   } catch (error) {
     showQuality(error.quality);

@@ -37,7 +37,8 @@ TECH_TERMS = ('Python', 'Java', 'Go', 'RAG', 'LangChain', 'Pydantic', 'LLM', 'De
               'Playwright', 'pytest', 'Docker', 'TypeScript', 'MCP', 'SQL', 'Git')
 BAIDU_STATE_VALUE = re.compile(r'"(?:\\.|[^"\\])*"|(?<=:)\s*undefined(?=\s*[,}])')
 FETCH_RETRIEVALS = {'fetch', 'search', 'official-search', 'tencent-json', 'baidu-page-json', 'public-fetch',
-                    'verified-fetch', 'official-page-json', 'official-page-html', 'greenhouse-json'}
+                    'verified-fetch', 'official-page-json', 'official-page-html', 'greenhouse-json', 'smartrecruiters-json',
+                    'lever-json', 'workday-json'}
 
 
 def public_link(link: str) -> str | None:
@@ -78,8 +79,23 @@ def official_detail(link: str) -> str | None:
     exact = canonical_url(url)
     if exact:
         return exact
+    if parsed.hostname == 'circleci.com' and registered:
+        circleci = re.fullmatch(r'/careers/jobs/(\d{5,20})', parsed.path)
+        if circleci:
+            advertised = [value for key, value in parse_qsl(parsed.query) if key.casefold() == 'gh_jid']
+            if advertised and advertised != [circleci[1]]:
+                return None
+            return f'https://circleci.com/careers/jobs/{circleci[1]}/?gh_jid={circleci[1]}'
     if (registered and registered[0].company_id == 'haid'
             and re.fullmatch(r'/(?:index\.php/)?join-us/recruitment/[a-z0-9]+(?:-[a-z0-9]+)*', parsed.path)):
+        return url
+    if registered and registered[1].adapter == 'smartrecruiters' and re.fullmatch(
+        rf'/{re.escape(registered[1].board or "")}/\d{{8,22}}-[a-zA-Z0-9_%.-]+', parsed.path
+    ):
+        return url
+    if registered and parsed.hostname == 'jobs.lever.co' and re.fullmatch(
+        rf'{re.escape(registered[1].search_path)}/[0-9a-f]{{8}}-(?:[0-9a-f]{{4}}-){{3}}[0-9a-f]{{12}}', parsed.path
+    ):
         return url
     if parsed.hostname in ('jobs.bytedance.com', 'careers.tencent.com', 'talent.baidu.com'):
         return None
@@ -95,6 +111,25 @@ def official_detail(link: str) -> str | None:
     if DETAIL_ROUTE.search(parsed.path) or DETAIL_ROUTE.search(fragment_path):
         return url
     return None
+
+
+def opening_identity(url: str) -> str:
+    normalized = official_detail(url) or public_link(url) or url
+    source = recruitment_source(normalized)
+    if not source:
+        return normalized
+    company, entry = source
+    if entry.adapter == 'smartrecruiters':
+        segment = urlsplit(normalized).path.rsplit('/', 1)[-1]
+        if ident := re.match(r'(\d{8,22})-', segment):
+            return f'smartrecruiters:{company.company_id}:{entry.board}:{ident[1]}'
+    if entry.adapter == 'greenhouse':
+        path = urlsplit(normalized).path
+        if ident := re.search(r'/jobs/(\d+)/?$', path):
+            return f'greenhouse:{company.company_id}:{entry.board}:{ident[1]}'
+    parsed = urlsplit(normalized)
+    items = urlencode(sorted(parse_qsl(parsed.query, keep_blank_values=True)))
+    return urlunsplit(parsed._replace(query=items))
 
 
 def job_source_metadata(job: Job) -> dict:

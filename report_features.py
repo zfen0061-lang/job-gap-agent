@@ -16,11 +16,12 @@ class StrictModel(BaseModel):
     model_config = ConfigDict(extra='forbid', strict=True, str_strip_whitespace=True)
 
 
-Degree = Literal['associate', 'bachelor', 'master', 'doctor']
+Degree = Literal['vocational', 'associate', 'bachelor', 'master', 'doctor']
 Condition = Literal['degree', 'graduation_year', 'cities', 'days_per_week', 'months']
-DEGREES = {'associate': '专科', 'bachelor': '本科', 'master': '硕士', 'doctor': '博士'}
+DEGREES = {'vocational': '中职', 'associate': '专科', 'bachelor': '本科', 'master': '硕士', 'doctor': '博士'}
 DEGREE_WORDS = {
-    'associate': r'专科|大专|associate', 'bachelor': r'本科|学士|bachelor',
+    'vocational': r'中职|中专|职高|secondary vocational',
+    'associate': r'专科|大专|高职|associate', 'bachelor': r'本科|学士|bachelor',
     'master': r'硕士|master', 'doctor': r'博士|ph\.?d\.?|doctoral',
 }
 PREFERENCE = re.compile(r'优先|加分|建议|推荐|最好|理想|\bprefer(?:red|ably)?\b|\bideally\b|\bnice[ -]to[ -]have\b', re.I)
@@ -61,10 +62,16 @@ class CandidateProfile(StrictModel):
     days_per_week: int | None = Field(default=None, ge=1, le=7)
     months: int | None = Field(default=None, ge=1, le=36)
     months_at_least: bool = False
-    institution_type: Literal['general', 'non_key', '211', '985', 'double_first_class'] | None = None
+    institution_type: Literal['general', 'non_key', '211', '985', 'double_first_class', 'tier_one', 'tier_two'] | None = None
     degree_origin: Literal['domestic', 'overseas'] | None = None
     major: str | None = Field(default=None, max_length=80)
     experience_years: int | None = Field(default=None, ge=0, le=60)
+    school_name: str | None = Field(default=None, max_length=120)
+    school_country: str | None = Field(default=None, max_length=80)
+    degree_name: str | None = Field(default=None, max_length=100)
+    graduation_month: int | None = Field(default=None, ge=1, le=12)
+    academic_track: Literal['vocational', 'higher_vocational', 'top_up', 'joint_program'] | None = None
+    career_stage: Literal['student', 'new_graduate', 'past_graduate', 'career_change', 'experienced'] | None = None
 
 
 class HardRequirement(StrictModel):
