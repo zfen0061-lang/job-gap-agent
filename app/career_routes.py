@@ -251,7 +251,7 @@ def workbench_data():
     settings = options.preferences.model_copy(update={'scoring_version': options.preferences.scoring_version or DEFAULT_SCORING})
     portrait = career_portrait(archive.confirmed_facts(), options.profile, settings)
     companies = directory_companies(reviewed=True)
-    return {'stats': snapshot['stats'], 'degree': portrait['degree'],
+    return {'stats': snapshot['stats'], 'pending_imports': archive.pending_imports(), 'degree': portrait['degree'],
             'graduation_year': portrait['graduation_year'],
             'majors': [row['name'] for row in portrait['majors']],
             'directions': [row['label'] for row in portrait['directions']],

@@ -7,22 +7,24 @@
   <link rel="stylesheet" href="/assets/style.css">
   <link rel="stylesheet" href="/assets/career.css">
   <link rel="stylesheet" href="/assets/workbench.css">
+  <link rel="stylesheet" href="/assets/shell.css">
+  <script src="/assets/shell.js" defer></script>
   <script src="/assets/career-v1.js" defer></script>
+  <script src="/assets/job-browser.js" defer></script>
   <script src="/assets/career.js" defer></script>
 </head>
 <body>
   <main class="opportunity-page">
-    <nav aria-label="页面导航"><a href="/">职业工作台</a> <a href="/companies">企业目录</a> <a href="/profile">个人职业档案</a> <a href="/career/diagnosis">竞争力诊断</a> <a href="/career/resumes">简历版本</a> <a href="/career/activity">投递记录与反馈</a></nav>
     <header class="opportunity-header">
-      <div>
-        <h1>从档案找岗位</h1>
-        <p>先核对已有经历，再查看有来源、有依据的岗位推荐。</p>
-      </div>
-      <a href="#job-search">查看找岗入口</a>
-      <button data-launch-demo data-real-only type="button" class="secondary">演示档案</button>
+      <div><h1>发现岗位</h1><p id="search-summary">按已确认的经历搜索，或单独核对一份岗位说明。</p></div>
+      <div class="actions"><a href="/companies" data-real-only>企业目录</a><button data-launch-demo data-real-only type="button" class="secondary">体验示例</button></div>
     </header>
+    <nav class="job-tabs" aria-label="选择任务">
+      <a href="#job-search">按档案找岗</a><a href="#job-target-title">核对 JD</a>
+      <a href="#bc-favorites">我的收藏</a><a href="#career-import-title">整理资料</a>
+    </nav>
     <p id="career-progress" role="status" aria-live="polite"></p>
-    <section id="career-welcome" class="panel" hidden></section>
+    <div id="job-intake">
     <section class="panel" aria-labelledby="career-import-title">
       <div class="opportunity-section-header">
         <div>
@@ -62,36 +64,24 @@
       <div id="bc-project-list"></div>
     </details>
     <section id="bc-next-question" class="panel" aria-label="可选补充问题" hidden></section>
-    <section class="panel career-portrait" aria-labelledby="career-portrait-title">
-      <div class="opportunity-section-header">
-        <div>
-          <h2 id="career-portrait-title">我的职业画像</h2>
-          <p id="career-portrait-summary" class="muted">正在从已确认档案读取…</p>
-        </div>
-        <a href="/profile" data-career-link>核对职业档案</a>
-      </div>
-      <div id="career-portrait-facts"></div>
-      <h3>建议求职方向</h3>
-      <p class="muted">把合适的方向加入本次搜索，或移除暂时不考虑的方向。最多选择 6 个。</p>
-      <div id="career-portrait-directions" class="career-direction-cards"></div>
-      <div class="actions">
-        <button type="button" class="secondary" id="career-refresh-directions">重新识别方向</button>
-        <button type="button" class="secondary" id="career-reset-directions">恢复已移除方向</button>
-      </div>
-    </section>
-    <div class="opportunity-entries" id="job-search">
-      <section class="panel" aria-labelledby="auto-search-title">
+    </div>
+    <div id="job-search">
+      <section id="search-pane" class="panel" aria-labelledby="auto-search-title">
         <h2 id="auto-search-title">根据我的档案找工作</h2>
         <p class="muted">无需密钥。用已确认的事实搜索公开招聘来源，最多推荐 10 条。已有目标时可直接<a href="#job-target-title">粘贴岗位原文</a>。</p>
+        <p id="intake-hint" hidden><a href="#career-import-title">导入并确认经历 →</a></p>
         <form id="bc-search-form">
+          <div class="search-bar">
+            <label for="bc-cities">意向城市<input type="text" id="bc-cities" maxlength="100" placeholder="深圳、北京"></label>
+            <label for="bc-type">岗位类型<select id="bc-type"><option value="">不限</option><option value="internship">实习</option><option value="full_time">全职</option></select></label>
+            <button type="submit">搜索匹配岗位</button>
+          </div>
           <details class="opportunity-options">
           <summary>设置方向与偏好（选填）</summary>
           <fieldset id="bc-directions">
             <legend>求职方向（留空则自动识别）</legend>
           </fieldset>
           <div class="opportunity-preferences">
-            <label for="bc-cities">意向城市<input type="text" id="bc-cities" maxlength="100" placeholder="深圳、北京"></label>
-            <label for="bc-type">岗位类型<select id="bc-type"><option value="">不限</option><option value="internship">实习</option><option value="full_time">全职</option></select></label>
             <label for="bc-industry">意向行业<input type="text" id="bc-industry" maxlength="60"></label>
             <label for="bc-salary">最低薪资偏好<input type="number" id="bc-salary" min="1" max="20000000" placeholder="金额（元）"></label>
             <label for="bc-salary-unit">薪资单位<select id="bc-salary-unit"><option value="day">每天</option><option value="month">每月</option><option value="year">每年</option></select></label>
@@ -146,21 +136,38 @@
             <label class="profile-choice"><input type="checkbox" id="bc-include-related"> 同时搜索一个相关职业方向</label>
             <a href="/companies">查看完整企业目录</a>
           </details>
-          <button type="submit">搜索匹配岗位</button>
         </form>
+        <details class="panel career-portrait"><summary>职业画像与建议方向</summary>
+          <div class="opportunity-section-header">
+            <div>
+              <p id="career-portrait-summary" class="muted">正在从已确认档案读取…</p>
+            </div>
+            <a href="/profile" data-career-link>核对职业档案</a>
+          </div>
+          <div id="career-portrait-facts"></div>
+          <h3>建议求职方向</h3>
+          <p class="muted">把合适的方向加入本次搜索，或移除暂时不考虑的方向。最多选择 6 个。</p>
+          <div id="career-portrait-directions" class="career-direction-cards"></div>
+          <div class="actions">
+            <button type="button" class="secondary" id="career-refresh-directions">重新识别方向</button>
+            <button type="button" class="secondary" id="career-reset-directions">恢复已移除方向</button>
+          </div>
+        </details>
       </section>
-      <section class="panel" aria-labelledby="job-target-title">
-        <h2 id="job-target-title">我已经有目标岗位</h2>
-        <p class="muted">提交链接、粘贴 JD 或上传岗位说明，即可使用同一份职业档案核对。</p>
+      <section id="target-pane" class="panel" aria-labelledby="job-target-title" hidden>
+        <h2 id="job-target-title">岗位说明</h2>
+        <p class="muted">如果同时提供多种资料，优先使用上传的文件，其次是粘贴的正文。</p>
         <form id="bc-target-form">
           <label for="bc-job-url">公开岗位链接</label>
           <input id="bc-job-url" type="url" maxlength="2048" placeholder="https://…">
           <label for="bc-job-title">岗位名称（选填）</label>
           <input id="bc-job-title" type="text" maxlength="160">
           <label for="bc-jd">JD 原文</label>
-          <textarea id="bc-jd" rows="4" maxlength="16000"></textarea>
+          <textarea id="bc-jd" placeholder="粘贴岗位职责、任职要求和加分项…" rows="5" maxlength="16000"></textarea>
+          <details><summary>从文件读取</summary>
           <label for="bc-jd-file">从文件读取 JD</label>
           <input id="bc-jd-file" type="file" accept=".pdf,.txt,.docx,.md,.markdown">
+          </details>
           <button type="submit">核对这个岗位</button>
         </form>
       </section>
@@ -168,10 +175,10 @@
     <section id="bc-results" aria-labelledby="bc-results-title" hidden>
       <h2 id="bc-results-title" tabindex="-1">岗位匹配</h2>
       <p id="bc-search-explanation"></p>
-      <section id="bc-zero-context" class="panel" aria-labelledby="bc-zero-title" hidden>
-        <h3 id="bc-zero-title">本次搜索详情</h3>
+      <details id="bc-zero-context" class="panel" hidden>
+        <summary id="bc-zero-title">本次搜索详情</summary>
         <div id="bc-zero-details"></div>
-      </section>
+      </details>
       <div id="bc-strategy-filters" class="strategy-filters" role="group" aria-label="按申请策略筛选" hidden>
         <button type="button" class="secondary" data-strategy="all" aria-pressed="true">全部</button>
         <button type="button" class="secondary" data-strategy="match" aria-pressed="false">匹配机会</button>
@@ -187,10 +194,10 @@
         <div id="bc-excluded"></div>
       </details>
     </section>
-    <details id="bc-favorites" class="panel">
-      <summary>我的收藏</summary>
+    <section id="bc-favorites" hidden>
+      <h2>我的收藏</h2>
       <div id="bc-saved-jobs"></div>
-    </details>
+    </section>
   </main>
 </body>
 </html>
