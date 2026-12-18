@@ -16,21 +16,37 @@
     <header class="opportunity-header">
       <div>
         <h1>企业目录</h1>
-        <p>查找企业及已核验的招聘入口，查看实习与校招信息。</p>
+        <p id="company-guide">人数和远程标签来自 YC，具体招聘地区请查看原岗位。</p>
         <p id="company-summary" class="muted" role="status"></p>
       </div>
       <a href="/career">返回岗位搜索</a>
     </header>
+    <nav class="sources" aria-label="企业来源">
+      <a id="company-directory" href="/companies">招聘目录</a>
+      <a id="company-issuers" href="/companies?source=issuers">国内企业拓展</a>
+    </nav>
     <form id="company-filters" class="panel" role="search" aria-label="搜索企业">
       <label for="company-query">企业名称</label>
-      <input id="company-query" type="search" maxlength="80" placeholder="输入中文名或英文名">
+      <input id="company-query" type="search" maxlength="80" placeholder="输入中文名、英文名或证券代码">
+      <label id="company-boards" hidden>板块<select id="company-board"><option value="">全部板块</option><option value="gem">创业板</option><option value="star">科创板</option></select></label>
+      <div id="company-standard">
+      <label><input type="checkbox" id="company-listed"> 仅看支持同花顺年报查询的企业</label>
       <div class="company-filters">
+        <label>团队人数
+          <select id="company-size_band"><option value="">不限人数</option><option value="small">1–50 人</option><option value="medium">51–200 人</option><option value="large">201 人以上</option></select>
+        </label>
+        <label>远程机会
+          <select id="company-remote"><option value="">不限办公方式</option><option value="true">含远程标签</option></select>
+        </label>
         <label for="company-industry">行业
           <select id="company-industry"><option value="">全部行业</option></select>
         </label>
         <label for="company-category">企业类型
           <select id="company-category"><option value="">全部企业类型</option></select>
         </label>
+      </div>
+      <details id="company-extra"><summary>地区、企业分组与核验状态</summary>
+      <div class="company-filters">
         <label for="company-market">企业分组
           <select id="company-market">
             <option value="">全部企业</option><option value="domestic">国内企业</option><option value="international">外企、合资与国际企业</option>
@@ -47,10 +63,13 @@
         <label for="company-status">核验状态
           <select id="company-status">
             <option value="">全部状态</option><option value="verified">已核验</option><option value="pending">待验证（全部）</option>
+            <option value="yc">YC 招聘线索</option><option value="local">我保存的 BOSS 岗位</option>
             <option value="needs_review">线索待确认</option><option value="no_career_page">未找到招聘入口</option>
             <option value="inactive">招聘入口已失效</option><option value="rejected">来源不实</option>
           </select>
         </label>
+      </div>
+      </details>
       </div>
       <button type="reset" class="secondary">清除筛选</button>
     </form>

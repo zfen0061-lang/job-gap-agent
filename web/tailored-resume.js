@@ -10,6 +10,12 @@ const kinds = { generated: "生成", reviewed: "审核", restored: "恢复" };
 let current, decisions = {}, dirty = false, busy = false;
 let aiConfigured = false;
 
+window.addEventListener("beforeunload", event => {
+  if (!dirty && !document.querySelector("textarea[data-unsaved]")) return;
+  event.preventDefault();
+  event.returnValue = true;
+});
+
 function node(tag, text, css) {
   const el = document.createElement(tag);
   if (text !== undefined) el.textContent = text;
@@ -156,6 +162,8 @@ function renderItem(item) {
   editor.rows = 3;
   editor.maxLength = 2400;
   editor.value = textFor(item);
+  const initial = editor.value;
+  editor.addEventListener("input", () => editor.toggleAttribute("data-unsaved",editor.value !== initial));
   editor.setAttribute("aria-label", "手动改写");
   const edit = disclosure("手动修改", editor, button("确认手动修改", () => {
     if (editor.value.trim()) mark(item, "edited", editor.value.trim());
@@ -455,6 +463,9 @@ async function openPage() {
     return;
   }
   const job = data.job;
+  try {
+    sessionStorage.setItem("jg-last-job-" + window.CareerV1.demo, target.job_id);
+  } catch {}
   ui("tailor-entry").hidden = true;
   ui("tailor-job-title").textContent = job.title;
   ui("tailor-job-info").textContent = [job.company, job.location].filter(Boolean).join(" · ");

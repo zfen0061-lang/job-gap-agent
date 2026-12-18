@@ -702,6 +702,18 @@ function renderJob(job) {
   if (risks.length) decision.append(el("p", "需要核实 · " + risks.map(row => row.label).join("、")));
   if (job.gaps?.length) decision.append(el("p", "档案暂未体现 · " + job.gaps.slice(0,4).map(row => row.skill).join("、")));
   card.append(decision);
+  if (job.cached && job.jd && !job.matched) {
+    const check = el("button", "用当前档案核对收藏的 JD", "secondary");
+    check.onclick = async () => {
+      check.disabled = true;
+      try {
+        const latest = await api("/api/career/opportunities/" + job.job_id + "/evidence", "POST",
+          {jd_version_id:job.jd_version_id});
+        card.replaceWith(renderJob({...job,...latest}));
+      } catch (error) { check.disabled = false; notice(error.message, true); }
+    };
+    card.append(check);
+  }
   const example = job.matched?.find(item => item.jd_evidence &&
     item.facts?.some(fact => fact.status === "demonstrated" && fact.evidence));
   if (example) {

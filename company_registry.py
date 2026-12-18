@@ -96,13 +96,30 @@ def _merged_rows(rows, overlay):
     return tuple(updates.pop(row['company_id'], row) for row in rows) + tuple(updates.values())
 
 
+@lru_cache(maxsize=1)
+def _additions():
+    rows = []
+    for key, name, english, industry, address, scope in json.loads(
+            REGISTRY_FILE.with_name('company_additions.json').read_text(encoding='utf8')):
+        url = 'https://' + address
+        parsed = urlsplit(url)
+        domestic = scope == 'china'
+        rows.append(dict(company_id=key, name_zh=name, name_en=english, industry=industry,
+                         ownership='domestic' if domestic else 'international',
+                         category='software_services' if domestic else 'international',
+                         enabled=True, checked_on='2026-12-18', campus=True if key == 'qiniu' else None,
+                         entries=[dict(url=url, host=parsed.hostname, search_path=parsed.path.rstrip('/'),
+                                       evidence_url=url, grade='B', scope=scope)]))
+    return tuple(rows)
+
+
 def _company_rows(expanded, latest=False, reviewed=False):
     rows = _registry_rows()
     if expanded or latest or reviewed:
         rows += _expansion_rows()
     if latest or reviewed:
         rows = _merged_rows(rows, _verification_rows())
-    return _merged_rows(rows, _reviewed_rows()) if reviewed else rows
+    return _merged_rows(rows, _reviewed_rows()) + _additions() if reviewed else rows
 
 
 @lru_cache(maxsize=8)

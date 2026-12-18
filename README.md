@@ -1,5 +1,7 @@
 # Job Gap Agent
 
+[投递助手、企业拓展与同花顺年报使用指南](docs/application-assistant.md)
+
 [![License: PolyForm Noncommercial 1.0.0](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-397664)](LICENSE)
 [![Project quality](https://github.com/zfen0061-lang/job-gap-agent/actions/workflows/quality.yml/badge.svg?branch=main)](https://github.com/zfen0061-lang/job-gap-agent/actions/workflows/quality.yml)
 

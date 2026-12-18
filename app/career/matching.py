@@ -109,6 +109,7 @@ ALTERNATIVE_EDUCATION = re.compile(r'同等|等效|等同|\bequivalent\b', re.I)
 CONFIRMED_FLAG = 'user_confirmed'
 DOMAIN_ACTION = (r'开展|进行|执行|实施|完成|设计|主导|参与|承担|维护|撰写|建立|编制|绘制|审查|规划|'
                  r'评估|制定|交付|整理|制作|操作|优[化选]|运行|搭建|开发|记录|修订|复核|分析|'
+                 r'(?<!未)(?<!未能)(?<!无法)(?<!计划)(?<!拟)实现(?=了?资料检索)|'
                  r'\b(?:performed|conducted|drafted|designed|prepared|implemented|built|delivered|created)\b')
 NON_PRACTICE = re.compile(r'^(?:团队|项目组|公司|其他同事|the team\b)|拟开展|拟负责|希望|准备|介绍|学习资料|培训课件', re.I)
 

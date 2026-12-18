@@ -42,7 +42,7 @@ pre { white-space:pre-wrap; overflow-wrap:anywhere }
 .app-logo span { display:grid; place-items:center; border-radius:11px 11px 11px 3px; width:35px; height:35px; font-size:15px; color:#baf4d1; background:#103d3c }
 #app-nav { display:grid; gap:4px }
 #app-nav a { color:#4c6160; font-weight:500; padding:11px 15px; gap:13px; border-radius:10px }
-#app-nav a:nth-child(5) { margin-top:20px }
+#app-nav a:nth-child(6) { margin-top:20px }
 #app-nav a:hover { background:#f3f7f5 }
 #app-nav a[aria-current] { color:#075e49; font-weight:700; background:var(--wash) }
 .local { margin-top:auto; border-top:1px solid var(--line); padding:17px 12px 0; font-size:13px; color:var(--dim) }
@@ -144,7 +144,7 @@ pre { white-space:pre-wrap; overflow-wrap:anywhere }
   .app-rail button { display:grid; place-items:center; width:44px; padding:0 }
   .local,#app-nav { display:none }
   .open #app-nav { display:grid; width:100%; grid-template-columns:1fr 1fr; margin-top:10px }
-  #app-nav a:nth-child(5) { margin:0 }
+  #app-nav a:nth-child(6) { margin:0 }
   body main,body .workspace-home { padding-top:22px }
 }
 @media(max-width:730px) {

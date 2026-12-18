@@ -19,7 +19,8 @@
   const demo = new URLSearchParams(location.search).get("demo") === "1";
   const pages = [
     ["/", "工作台", "home"], ["/career", "发现岗位", "search"],
-    ["/career/resumes", "简历中心", "file"], ["/career/activity", "投递进度", "track"],
+    ["/career/resumes", "简历中心", "file"], ["/career/apply", "投递助手", "paste"],
+    ["/career/activity", "投递进度", "track"],
     ["/profile", "职业档案", "profile"], ["/career/diagnosis", "竞争力诊断", "growth"],
     ["/companies", "企业目录", "company"], ["/settings", "设置与帮助", "settings"]
   ];

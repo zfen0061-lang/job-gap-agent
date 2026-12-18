@@ -25,6 +25,11 @@
     const response = await fetch("/api/career/workbench", {headers:headers(),cache:"no-store"});
     if (!response.ok) throw new Error("读取本机进度失败，请刷新重试。");
     const {stats, continue_jobs:jobs, pending_imports:pending, stages, interview, saved, directions} = await response.json();
+    try {
+      const last = sessionStorage.getItem("jg-last-job-" + demo);
+      const index = jobs.findIndex(job => job.job_id === last);
+      if (index > 0) jobs.unshift(jobs.splice(index,1)[0]);
+    } catch {}
     const {facts, confirmed} = stats;
     const next = byId("next");
     if (!pending && !facts && !jobs.length && !saved && !Object.keys(stages).length) return;
