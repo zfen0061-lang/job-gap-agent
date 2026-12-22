@@ -1,0 +1,30 @@
+// node tests/autocast.mjs path/to/unpacked-extension path/to/exported-plan.json
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {resolve} from "node:path";
+import {pathToFileURL} from "node:url";
+
+const folder = process.argv[2];
+const load = name => import(pathToFileURL(resolve(folder,"shared",name + ".js")));
+const {importConfigPatch,normalizeSettings} = await load("storage");
+const {evaluateJob} = await load("filter-engine");
+const {renderTemplate} = await load("template");
+const {project,exactSelection} = await load("jg-selection");
+const plan = JSON.parse(readFileSync(process.argv[3],"utf8"));
+const patch = importConfigPatch(plan);
+assert.equal(Object.keys(patch).length,2);
+const settings = normalizeSettings({scheduledDeliveryEnabled:true, autoSendImageResume:true});
+assert.equal(settings.autoSendImageResume,false);
+assert.equal(settings.scheduledDeliveryEnabled,false);
+const job = {jobId:"test",title:"Agent 开发",location:"深圳",company:"测试公司",jd:"使用 Python 开发",hrName:"private"};
+assert.equal(evaluateJob(job,plan.filters).decision,"pass");
+assert.equal(evaluateJob({...job,title:"驻场 Agent"},plan.filters).decision,"reject");
+assert.equal(evaluateJob({...job,location:"杭州"},plan.filters).decision,"reject");
+assert.ok(renderTemplate(plan.messageTemplate.segments[0].text,job).text.includes("测试公司的Agent 开发"));
+const rows = project({results:[{job,decision:"pass"},{job:{...job,jobId:"two"},decision:"reject"}]},new Set());
+assert.ok(!JSON.stringify(rows).includes("private"));
+assert.equal(exactSelection(rows,["test"]).length,1);
+for(const invalid of [[],["two"],["test","test"],["unknown"]]) assert.throws(()=>exactSelection(rows,invalid));
+assert.throws(()=>exactSelection([...rows,...rows],["test"]));
+assert.throws(()=>exactSelection(project({results:[{job,decision:"pass"}]},new Set(["test"])),["test"]));
+console.log("AutoCast contract passed.");

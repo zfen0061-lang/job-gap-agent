@@ -1,6 +1,6 @@
 "use strict";
 
-const stages = { saved: "已收藏", applied: "已投递", test: "笔试中", interview: "面试中",
+const stages = { saved: "待投递", applied: "已投递", test: "笔试中", interview: "面试中",
   offer: "已录用", rejected: "已拒绝", withdrawn: "已撤回" };
 const kinds = { bug: "Bug", feature: "功能建议", experience: "使用体验" };
 const activityId = (id) => document.getElementById(id);
@@ -109,6 +109,17 @@ function renderRecords() {
       link.target = "_blank";
       card.append(link);
     }
+    if (record.job_id && record.version_id) {
+      const actions = item("div");
+      actions.className = "actions";
+      const params = new URLSearchParams({job_id:record.job_id, jd_version_id:record.version_id});
+      for (const [title,path] of [["岗位简历","resumes"],["查看岗位诊断","diagnosis"]]) {
+        const link = item("a",title);
+        link.href = window.CareerV1.url("/career/" + path + "?" + params);
+        actions.append(link);
+      }
+      card.append(actions);
+    }
     const edit = item("details");
     edit.append(item("summary", "编辑投递进度"), recordForm(record));
     const history = item("details");
@@ -151,7 +162,16 @@ async function refreshFeedback() {
 
 stageControl(activityId("activity-stage"), "");
 activityId("activity-add").append(recordForm());
-activityId("activity-stage").onchange = renderRecords;
+const stageFilter = activityId("activity-stage");
+const initialStage = new URLSearchParams(location.search).get("stage");
+if (Object.hasOwn(stages, initialStage)) stageFilter.value = initialStage;
+stageFilter.onchange = () => {
+  const url = new URL(location.href);
+  if (stageFilter.value) url.searchParams.set("stage",stageFilter.value);
+  else url.searchParams.delete("stage");
+  history.replaceState(null,"",url);
+  renderRecords();
+};
 activityId("activity-filter").oninput = renderRecords;
 activityId("feedback-form").onsubmit = (event) => {
   event.preventDefault();

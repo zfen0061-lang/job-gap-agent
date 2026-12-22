@@ -210,6 +210,9 @@ function reviewDraft(draft) {
     if (!form.reportValidity()) return "请先核对求职偏好。";
     await saveSelections();
     if (!overview.stats.confirmed) return "资料已保存。请至少确认一条经历后再搜索。";
+    history.pushState(null, "", "#job-search");
+    showPane();
+    window.scrollTo(0,0);
     notice("审核结果已保存，正在查找招聘来源…");
     try {
       await searchJobs();
@@ -434,7 +437,8 @@ function renderProjects() {
 
 async function refreshOverview(initial = false) {
   overview = await api("/api/career/overview?coverage=v32");
-  window.CareerV1.guide(overview.stats.facts);
+  describePane();
+  id("intake-hint").hidden = !!overview.stats.confirmed;
   const { facts, confirmed } = overview.stats;
   id("career-profile-count").textContent = facts
     ? `${confirmed} 条已确认 · ${facts - confirmed} 条待核对。岗位匹配仅使用已确认事实。`
@@ -688,40 +692,62 @@ function renderJob(job) {
   card.append(el("h3", job.title), el("p", [job.company, job.location || "工作地点未说明", employmentLabels[job.employment_type] || "类型待确认",
     job.direction_label].filter(Boolean).join(" · "), "muted"));
   if (job.salary) card.append(el("p", "JD 薪资 · " + job.salary));
-  if (job.application_strategy) {
-    const strategy = job.application_strategy;
-    const plan = el("div", undefined, "application-strategy");
-    plan.append(el("strong", strategy.label), el("p", strategy.next_action));
-    if (strategy.risks.length) plan.append(el("p", "申请前需核实 · " + strategy.risks.map((item) => item.condition).join("、"), "muted"));
-    card.append(plan);
-  } else if (job.recommendation_tier && job.verification === "verified") {
-    card.append(el("p", job.recommendation_tier));
+  const [verdict, reason, kind] = JobBrowser.advice(job);
+  const decision = el("div", undefined, "decision " + kind);
+  decision.append(el("strong", verdict), el("p", reason));
+  const supported = job.application_strategy?.supported || (job.matched || [])
+    .filter(item => item.facts?.some(fact => fact.status === "demonstrated")).map(item => item.skill);
+  if (supported.length) decision.append(el("p", "有实践依据 · " + supported.slice(0,5).join("、")));
+  const risks = (job.eligibility?.conditions || []).filter(row => row.status === "待确认" && row.jd_evidence);
+  if (risks.length) decision.append(el("p", "需要核实 · " + risks.map(row => row.label).join("、")));
+  if (job.gaps?.length) decision.append(el("p", "档案暂未体现 · " + job.gaps.slice(0,4).map(row => row.skill).join("、")));
+  card.append(decision);
+  if (job.cached && job.jd && !job.matched) {
+    const check = el("button", "用当前档案核对收藏的 JD", "secondary");
+    check.onclick = async () => {
+      check.disabled = true;
+      try {
+        const latest = await api("/api/career/opportunities/" + job.job_id + "/evidence", "POST",
+          {jd_version_id:job.jd_version_id});
+        card.replaceWith(renderJob({...job,...latest}));
+      } catch (error) { check.disabled = false; notice(error.message, true); }
+    };
+    card.append(check);
   }
+  const example = job.matched?.find(item => item.jd_evidence &&
+    item.facts?.some(fact => fact.status === "demonstrated" && fact.evidence));
+  if (example) {
+    const proof = example.facts.find(fact => fact.status === "demonstrated" && fact.evidence);
+    const pair = el("div", undefined, "evidence-pair");
+    for (const [title, quote] of [["岗位要求 · " + example.skill, example.jd_evidence],
+        ["我的经历 · #" + proof.fact_id, proof.evidence]]) {
+      const side = el("div");
+      side.append(el("strong", title), el("p", quote));
+      pair.append(side);
+    }
+    card.append(pair);
+  }
+  const sourceInfo = details("招聘来源与核验记录");
   let verification = verificationLabels[job.verification] || "待验证";
   if (job.cached) verification = "上次记录：" + verification;
   const grade = job.source_grade ? job.source_grade + " 级来源" : "";
   const market = { china: "中国地区入口", global: "全球或海外入口" }[job.source_scope];
   card.append(el("p", [verification, sourceLabels[job.source_type], grade, market, displayTime(job.checked_at)].filter(Boolean).join(" · "),
     job.verification === "verified" ? "opportunity-verified" : "opportunity-pending"));
-  if (job.verification_note) card.append(el("p", job.verification_note, "muted"));
+  if (job.verification_note) sourceInfo.append(el("p", job.verification_note, "muted"));
   const fresh = job.freshness;
   if (fresh && job.url && job.verification !== "demo") {
     const labels = {fresh:"近 3 天已核验", recheck:"建议重新核验", stale:"近期未核验 · 请重新核验",
       archived:"历史快照 · 投递前请重新核验",
       expired:"官网确认关闭", missing:"职位链接未找到", unknown:"当前状态无法确认"};
-    card.append(details(labels[fresh.state] || "核验记录",
+    sourceInfo.append(details(labels[fresh.state] || "核验记录",
       el("p", "首次发现 · " + (displayTime(fresh.first_seen_at) || "未记录")),
       el("p", "最近核验 · " + (displayTime(fresh.last_checked_at) || "未记录")),
       el("p", "最近成功读取 · " + (displayTime(fresh.last_read_at) || "未记录")),
       el("p", fresh.jd_changed ? "官方 JD 与上次读取不同。历史版本已保留。" : "系统核验时间与招聘发布时间分别记录。")));
   }
-  if (job.previous_jd) card.append(details("对比两个 JD 版本", el("h4", "此前查看的版本"),
+  if (job.previous_jd) sourceInfo.append(details("对比两个 JD 版本", el("h4", "此前查看的版本"),
     el("blockquote", job.previous_jd), el("h4", "本次官网读取的版本"), el("blockquote", job.jd)));
-  if (job.application_advice) {
-    card.append(el("p", "申请建议 · " + job.application_advice.label + " · " + job.application_advice.reason));
-  } else if (job.verification === "pending") {
-    card.append(el("p", "待核验 · 先打开原始招聘链接核对当前状态。"));
-  }
   if (job.source_status) {
     const source = job.source_status;
     const state = [
@@ -729,24 +755,26 @@ function renderJob(job) {
       {public_job_confirmed: "已确认公开岗位", expired: "岗位已失效", unconfirmed: "岗位待验证"}[source.opening],
       {official_read: "官方 JD 已读取", unconfirmed_excerpt: "正文待复核", unavailable: "未读到正文"}[source.jd],
     ];
-    card.append(el("p", state.join(" · "), "muted"));
+    sourceInfo.append(el("p", state.join(" · "), "muted"));
     const proof = externalLink(job.source_evidence_url, "核对招聘来源依据");
-    if (proof) card.append(proof);
+    if (proof) sourceInfo.append(proof);
   }
+  card.append(sourceInfo);
+  const conditionsPanel = details("资格条件与评分依据");
   if (job.eligibility) {
-    card.append(el("p", job.eligibility.status, job.eligibility.status.includes("不符合") ? "danger" : ""));
+    conditionsPanel.append(el("p", job.eligibility.status, job.eligibility.status.includes("不符合") ? "danger" : ""));
     const conditions = job.eligibility.conditions || [];
     const checked = conditions.filter((row) => row.status === "符合" && row.jd_evidence);
-    if (checked.length) card.append(el("p", "已满足 · " + checked.map((row) => row.label).join("、")));
+    if (checked.length) conditionsPanel.append(el("p", "已满足 · " + checked.map((row) => row.label).join("、")));
     const missing = conditions.filter((row) => row.status === "未说明");
-    if (missing.length) card.append(el("p", "JD 未披露 · " + missing.map((row) => row.label).join("、"), "muted"));
+    if (missing.length) conditionsPanel.append(el("p", "JD 未披露 · " + missing.map((row) => row.label).join("、"), "muted"));
     const visible = conditions.filter((row) => ["学历", "毕业届次", "实习时长"].includes(row.label));
     if (visible.length) {
       const brief = el("ul", undefined, "muted");
       for (const row of visible) {
         brief.append(el("li", row.label + " · " + (row.required || row.status) + " · " + row.status));
       }
-      card.append(brief);
+      conditionsPanel.append(brief);
     }
     const check = details("查看招聘硬性条件", ...conditions.map((condition) => {
       const row = el("div", undefined, "opportunity-row");
@@ -754,13 +782,13 @@ function renderJob(job) {
       if (condition.jd_evidence) row.append(el("blockquote", condition.jd_evidence));
       return row;
     }));
-    card.append(check);
+    conditionsPanel.append(check);
   }
   const score = job.career_match || job;
   if (score.dimensions) {
     const caption = score.known_weight ? `有依据的匹配分 ${score.score}/100 · 可评分权重 ${score.known_weight}%`
       : "现有资料不足，匹配度待核对";
-    card.append(el("p", caption));
+    conditionsPanel.append(el("p", caption));
     const scores = el("dl", undefined, "opportunity-scores");
     for (const dimension of Object.values(score.dimensions)) {
       const item = el("div");
@@ -768,15 +796,15 @@ function renderJob(job) {
         ? "待核对" : dimension.points + " / " + dimension.weight));
       scores.append(item);
     }
-    if (job.why?.length) card.append(el("p", job.why.join(" "), "muted"));
-    card.append(details("各维度评分", scores));
+    if (job.why?.length) conditionsPanel.append(el("p", job.why.join(" "), "muted"));
+    conditionsPanel.append(details("各维度评分", scores));
   }
+  if (conditionsPanel.childElementCount > 1) card.append(conditionsPanel);
   if (job.jd) card.append(details("查看完整 JD", el("blockquote", job.jd)));
   if (job.matched?.length) card.append(matchDetail("查看技能匹配证据", job.matched));
   if (job.project_matches?.length) card.append(matchDetail("查看项目匹配证据", job.project_matches));
   if (job.experience_matches?.length) card.append(matchDetail("查看工作与实习证据", job.experience_matches));
   if (job.gaps?.length) {
-    card.append(el("p", "档案待补证 · " + job.gaps.slice(0, 3).map((row) => row.skill).join("、") + "。可以补上你实际做过的任务和成果。"));
     card.append(matchDetail("查看档案证据缺口", job.gaps));
   }
   const growth = job.growth_plan;
@@ -793,17 +821,20 @@ function renderJob(job) {
   const actions = el("div", undefined, "actions");
   const origin = externalLink(job.url, "打开原始招聘链接");
   if (origin) actions.append(origin);
-  if (job.job_id && job.jd_version_id && job.jd && job.verification !== "expired") {
+  if (job.job_id && job.jd_version_id && job.jd && job.verification !== "expired" && job.freshness?.state !== "expired") {
     const target = new URLSearchParams({ job_id: job.job_id, jd_version_id: job.jd_version_id });
     const handoff = el("a", "定制这个岗位的简历");
     handoff.href = window.CareerV1.url("/career/resumes?" + target);
-    actions.append(handoff);
+    handoff.className = kind === "skip" ? "" : "workspace-primary";
+    actions.prepend(handoff);
     const diagnosis = el("a", "诊断这个岗位");
     diagnosis.href = window.CareerV1.url("/career/diagnosis?" + target);
     actions.append(diagnosis);
     const track = button("加入投递记录", () => run(track, "正在保存投递记录…", async () => {
       await api("/api/career/applications", "POST", { job_id: job.job_id, jd_version_id: job.jd_version_id });
-      track.textContent = "已加入投递记录";
+      const link = el("a", "查看投递进度 →");
+      link.href = window.CareerV1.url("/career/activity");
+      track.replaceWith(link);
       return "已加入投递记录。";
     }));
     actions.append(track);
@@ -811,12 +842,14 @@ function renderJob(job) {
   if (job.job_id && job.jd_version_id && job.verification !== "expired") {
     const save = button(job.favorite ? "取消收藏" : "收藏岗位", () => run(save, "正在更新收藏…", async () => {
       const { favorite } = await api("/api/career/opportunities/" + job.job_id + "/favorite", "POST",
-        { favorite: !job.favorite, jd_version_id: job.jd_version_id });
+        { favorite: save.dataset.saved !== "true", jd_version_id: job.jd_version_id });
       job.favorite = favorite;
       save.textContent = favorite ? "取消收藏" : "收藏岗位";
       await refreshFavorites();
       return favorite ? "已收藏岗位。" : "已取消收藏。";
     }));
+    save.dataset.favorite = job.job_id;
+    save.dataset.saved = String(Boolean(job.favorite));
     actions.append(save);
   }
   if (job.job_id && job.jd_version_id && job.verification !== "demo") {
@@ -835,7 +868,8 @@ function renderJob(job) {
             renderJobGroups(true);
           } else recommendedRows[previous] = updated;
           renderStrategy();
-        } else card.replaceWith(renderJob(updated));
+        } else if (!card.closest("#bc-saved-jobs")) card.replaceWith(renderJob(updated));
+        await refreshFavorites();
         return updated.verification === "verified" ? "重新核验完成。" : updated.verification_note;
       }));
       actions.append(recheck);
@@ -854,21 +888,20 @@ function renderJob(job) {
     }));
     card.append(details("给这条岗位反馈", select, feedback));
   }
-  card.append(actions);
+  card.insertBefore(actions, sourceInfo);
   return card;
 }
 
 let recommendedRows = [];
 let jobGroups = {};
-let selectedStrategy = new URLSearchParams(location.search).get("strategy") || "all";
+let selectedStrategy = "all";
 const strategyFilters = id("bc-strategy-filters");
 const strategyButtons = [...strategyFilters.querySelectorAll("button")];
-if (!strategyButtons.some((button) => button.dataset.strategy === selectedStrategy)) selectedStrategy = "all";
 
-function renderStrategy() {
+function renderStrategy(reset = false) {
   for (const button of strategyButtons) button.setAttribute("aria-pressed", String(button.dataset.strategy === selectedStrategy));
   const visible = recommendedRows.filter((job) => selectedStrategy === "all" || job.application_strategy?.key === selectedStrategy);
-  id("bc-recommendations").replaceChildren(...visible.map(renderJob));
+  JobBrowser.render(id("bc-recommendations"), visible, renderJob, reset);
   id("bc-strategy-count").textContent = strategyFilters.hidden ? "" : `显示 ${visible.length} 条 · 分数表示资料证据覆盖`;
   if (!visible.length) id("bc-recommendations").append(el("p",
     selectedStrategy === "all" ? "当前没有符合条件且可验证的推荐。" : "该策略暂无岗位，可切换到其他分类。", "panel muted"));
@@ -920,6 +953,7 @@ function renderSearchContext(result) {
   const section = id("bc-zero-context"), content = id("bc-zero-details");
   const summary = result.search_summary;
   section.hidden = !summary;
+  section.open = !result.results.length;
   content.replaceChildren();
   if (section.hidden) return;
   id("bc-zero-title").textContent = result.results.length ? "本次搜索详情" : "这次没有正式推荐";
@@ -997,7 +1031,14 @@ function renderSearchContext(result) {
   }
 }
 
-function renderResults(result) {
+// Keep both tasks in page memory only. No resume excerpts or JD text go into browser storage.
+const taskResults = new Map();
+function renderResults(result, source = "search-pane", focus = true) {
+  taskResults.set(source, result);
+  if (currentPane() !== source) return;
+  selectedStrategy = source === "target-pane" ? "all" : new URLSearchParams(location.search).get("strategy") || "all";
+  if (!strategyButtons.some(button => button.dataset.strategy === selectedStrategy)) selectedStrategy = "all";
+  resultPane = source;
   id("bc-results").hidden = false;
   const info = id("bc-search-explanation");
   const lines = (result.directions || []).map((direction) => direction.label);
@@ -1006,7 +1047,7 @@ function renderResults(result) {
   recommendedRows = result.results;
   strategyFilters.hidden = !recommendedRows.some((job) => job.application_strategy);
   if (strategyFilters.hidden) selectedStrategy = "all";
-  renderStrategy();
+  renderStrategy(true);
   renderSearchContext(result);
   id("bc-explore").hidden = !(result.explore || []).length;
   id("bc-explore-cards").replaceChildren(...(result.explore || []).map(renderJob));
@@ -1031,7 +1072,10 @@ function renderResults(result) {
   id("bc-search-stages").replaceChildren(log);
   jobGroups = result;
   renderJobGroups(!result.results.length);
-  id("bc-results-title").focus();
+  if (focus) {
+    id("bc-results-title").focus({preventScroll:true});
+    id("bc-results-title").scrollIntoView({block:"start"});
+  }
 }
 
 function renderJobGroups(open) {
@@ -1051,12 +1095,22 @@ function renderJobGroups(open) {
 
 async function refreshFavorites() {
   const { results } = await api("/api/career/opportunities/favorites");
-  id("bc-saved-jobs").replaceChildren(...results.map(renderJob));
+  JobBrowser.render(id("bc-saved-jobs"), results, renderJob);
+  const saved = new Set(results.map(job => job.job_id));
+  for (const result of taskResults.values()) {
+    for (const key of ["results","explore","excluded","pending","expired"]) {
+      for (const job of result[key] || []) job.favorite = saved.has(job.job_id);
+    }
+  }
+  for (const control of document.querySelectorAll("[data-favorite]")) {
+    control.dataset.saved = String(saved.has(control.dataset.favorite));
+    control.textContent = saved.has(control.dataset.favorite) ? "取消收藏" : "收藏岗位";
+  }
   if (!results.length) id("bc-saved-jobs").append(el("p", "暂无收藏。", "muted"));
 }
 
 async function searchJobs() {
-  if (!overview.stats?.confirmed) throw new Error("请先在上方审核并确认至少一条经历。");
+  if (!overview.stats?.confirmed) throw new Error("请先在「整理资料」中确认至少一条经历。");
   const result = await api("/api/career/opportunities/search", "POST", searchOptions());
   renderResults(result);
 }
@@ -1068,12 +1122,60 @@ onSubmit(id("bc-target-form"), "正在核对岗位原文和已确认档案…", 
   let jd = id("bc-jd").value.trim();
   if (file) {
     ({ jd } = await api("/api/career/opportunities/document", "POST", fileForm(file)));
+    id("bc-jd-file").value = "";
     id("bc-jd").value = jd;
   }
   const result = await api("/api/career/opportunities/analyze", "POST", {
     ...searchOptions(), jd, title: id("bc-job-title").value.trim(), url: id("bc-job-url").value.trim(),
   });
-  renderResults(result);
+  renderResults(result, "target-pane");
 });
 
-Promise.all([refreshOverview(true), refreshFavorites()]).catch((error) => notice(error.message, true));
+let resultPane = null;
+const paneIds = ["search-pane", "target-pane", "bc-favorites", "job-intake"];
+const tabs = [...document.querySelectorAll(".job-tabs a")];
+function currentPane() {
+  if (["#career-projects","#bc-drafts"].includes(location.hash)) return "job-intake";
+  return paneIds[tabs.findIndex(tab => tab.hash === location.hash)] || "search-pane";
+}
+function describePane() {
+  const confirmed = overview.stats?.confirmed;
+  const [title, description] = {
+    "search-pane": ["发现岗位", confirmed ? "根据 " + confirmed + " 条已确认经历核对岗位要求。" : "确认一条经历后，就能按档案搜索。"],
+    "target-pane": ["核对目标岗位", "输入招聘链接、粘贴原文或上传文件，任选一种。"],
+    "bc-favorites": ["收藏的岗位", "收藏保留了当时的岗位说明，投递前请核对最新招聘状态。"],
+    "job-intake": ["整理求职资料", "先核对原文，再选择要写进职业档案的内容。"]
+  }[currentPane()];
+  document.querySelector(".opportunity-header h1").textContent = title;
+  document.title = title + " · Job Gap Agent";
+  id("search-summary").textContent = description;
+}
+function showPane() {
+  const pane = currentPane();
+  describePane();
+  paneIds.forEach((name,index) => {
+    id(name).hidden = name !== pane;
+    if (name === pane) tabs[index].setAttribute("aria-current","page");
+    else tabs[index].removeAttribute("aria-current");
+  });
+  id("bc-results").hidden = resultPane !== pane;
+  if (pane !== resultPane && taskResults.has(pane)) renderResults(taskResults.get(pane), pane, false);
+  if (location.hash === "#career-projects") id("career-projects").open = true;
+}
+function navigatePane() {
+  showPane();
+  if (!working) notice("");
+  if (location.hash === "#bc-drafts" && id("bc-drafts").childElementCount)
+    id("bc-drafts").scrollIntoView({block:"start"});
+  else if (location.hash !== "#career-projects") window.scrollTo(0,0);
+}
+window.addEventListener("hashchange", navigatePane);
+showPane();
+Promise.all([refreshOverview(true), refreshFavorites()]).then(async () => {
+  if (window.CareerV1.demo && new URLSearchParams(location.search).get("sample") === "1") {
+    const url = new URL(location.href);
+    url.searchParams.delete("sample");
+    history.replaceState(null,"",url);
+    await run(null, "正在载入虚构示例…", searchJobs);
+  } else navigatePane();
+}).catch((error) => notice(error.message, true));

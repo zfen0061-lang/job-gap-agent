@@ -1,7 +1,12 @@
 .company-page h1, .company-page h2, .company-page h3 { margin-bottom: 0; }
 .company-page form { margin: 16px 0 24px; }
+.sources { display:flex;gap:20px;border-bottom:1px solid var(--line) }
+.sources a { padding:8px 4px;text-decoration:none;color:var(--dim) }
+.sources [aria-current] { border-bottom:3px solid var(--accent);font-weight:700;color:var(--accent) }
+#company-extra summary { cursor:pointer;font-size:14px }
+.company-page form :is([id="company-standard"],[id="company-boards"])[hidden] { display:none!important }
 .company-page form button { margin-top: 12px; }
-.company-filters { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+.company-filters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 .company-filters select { display: block; width: 100%; }
 .company-results-header, .company-card-header, .company-pages {
   display: flex; align-items: start; justify-content: space-between; gap: 12px;
@@ -20,6 +25,10 @@
 .company-links li + li { margin-top: 4px; }
 .company-pages { justify-content: flex-end; margin-top: 14px; }
 .company-pages[hidden] { display: none; }
+.research { margin-top:12px; font-size:14px }
+.research table { width:100%;border-collapse:collapse;margin-bottom:12px;text-align:right }
+.research th,.research td { border-bottom:1px solid var(--line);padding:6px 2px }
+.research div:not(:empty) { margin-top:12px }
 @media (max-width: 850px) {
   .company-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

@@ -6,7 +6,9 @@ from typing import Literal
 from flask import Blueprint, request, current_app, send_from_directory
 from pydantic import Field, model_validator
 
-from app.career_routes import local_jobs
+from app.career_routes import SearchOptions, local_jobs, repository
+from .assistant import Scan, plan, review
+from .finance import CODES, reports
 from app.resume_profile.models import reject_secret
 from app.resume_profile.routes import restrict_local_access, no_profile_cache
 from job_discovery import public_link
@@ -85,6 +87,35 @@ def read_table(db, name):
 @v1.get('/career/activity')
 def activity():
     return send_from_directory(current_app.static_folder, 'career-activity.html')
+
+
+@v1.get('/career/apply')
+def assistant_page():
+    return send_from_directory(current_app.static_folder, 'apply.html')
+
+
+@v1.post('/api/career/companies/<company_id>/reports')
+def company_reports(company_id):
+    from .demo import is_demo
+    if is_demo() or company_id not in CODES:
+        return {'error': '没有可查询的企业代码。'}, 404
+    return reports(CODES[company_id])
+
+
+@v1.get('/api/career/apply/plan')
+def assistant_plan():
+    options = SearchOptions.model_validate(local_jobs().preferences() or {})
+    return plan(repository().confirmed_facts(), options)
+
+
+@v1.post('/api/career/apply/review')
+def assistant_review():
+    scan = Scan.model_validate(request.get_json())
+    store = local_jobs()
+    with store.connect() as db:
+        records = read_table(db, 'career_applications')
+    options = SearchOptions.model_validate(store.preferences() or {})
+    return {'results': review(scan, repository().confirmed_facts(), options, store, records)}
 
 
 @v1.post('/api/career/demo/start')

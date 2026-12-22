@@ -1,0 +1,33 @@
+main { max-width:1350px }
+header { flex-wrap:wrap }
+header p,.line h2 { margin:0 }
+.apply-grid { display:grid;grid-template-columns:minmax(320px, 4fr) minmax(0, 6fr);gap:20px;align-items:start }
+fieldset { padding:0;margin:0;border:0 }
+.pair { display:grid;grid-template-columns:1fr 1fr;gap:12px }
+details { padding:6px 0;border-top:1px solid var(--line);margin:10px 0 }
+summary { cursor:pointer;font-weight:600 }
+.line { display:flex;align-items:center;gap:10px;flex-wrap:wrap }
+.line>:last-child { margin-left:auto }
+#connection,.tag { border-radius:20px;padding:3px 10px;background:var(--wash);color:var(--accent);font-size:13px }
+.muted,li p,#status { font-size:14px;color:var(--dim) }
+#status { margin:12px 0;color:#845418 }
+ol { list-style:none;counter-reset:step;padding:0;margin:26px 0 }
+li { counter-increment:step;position:relative;padding-left:46px;margin:24px 0 }
+li::before { content:counter(step);position:absolute;left:0;top:0;background:var(--wash);color:var(--accent);border-radius:50%;width:32px;line-height:32px;text-align:center;font-weight:700 }
+#setup .line { margin:28px 0 }
+#boss { display:inline-block;text-decoration:none }
+#next { margin-top:10px }
+#review>.line { margin-top:18px }
+#list { margin-bottom:16px }
+#list:has(article:nth-child(5)) { max-height:65vh;overflow:auto }
+article { border:1px solid var(--line);border-radius:12px;margin-top:10px;padding:14px 16px }
+article details { margin:0;padding:0;border:0 }
+article summary { color:var(--accent);padding:4px 0 }
+article .tag.check { color:#864e0d;background:#fff0da }
+article .tag.skip { color:#4a5557;background:#eef1f1 }
+article summary,article p { font-size:14px;margin:5px 0 }
+article p { white-space:pre-wrap }
+article label { font-size:16px!important;margin-top:0!important }
+input[type=checkbox] { accent-color:var(--accent);width:17px;height:17px;vertical-align:middle;margin-right:6px }
+article:has(input:checked) { background:#f3faf6;border-color:#68af99 }
+@media(max-width:950px){ .apply-grid{grid-template-columns:1fr;gap:4px} .line>:last-child{margin-left:0} }

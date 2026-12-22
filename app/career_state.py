@@ -2,6 +2,7 @@
 
 import json
 import sqlite3
+from datetime import datetime
 from contextlib import closing, contextmanager
 from hashlib import sha256
 from pathlib import Path
@@ -224,19 +225,35 @@ class CareerState:
     def dashboard(self):
         with self.connect() as db:
             if db is None:
-                return {'recent': [], 'stages': {}, 'saved': 0}
-            stages = {}
+                return {'recent': [], 'stages': {}, 'saved': 0, 'continue_jobs': [], 'interview': None}
+            stages, interview = {}, None
             if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='career_applications'").fetchone():
                 stages = {row['stage']: row['count'] for row in db.execute(
                     'SELECT stage, count(*) AS count FROM career_applications GROUP BY stage')}
-            recent, seen = [], set()
-            for row in db.execute('''SELECT title, url, checked_at, metadata FROM career_job_versions
-                                     ORDER BY checked_at DESC LIMIT 40'''):
-                if not row['url'] or row['url'] in seen:
+                # datetime-local stores the workstation's wall time, without a UTC offset.
+                upcoming = db.execute(
+                    "SELECT title, interview_at FROM career_applications WHERE stage='interview' "
+                    "AND interview_at >= ? ORDER BY interview_at, id LIMIT 1",
+                    (datetime.now().isoformat(timespec='minutes'),)).fetchone()
+                interview = dict(upcoming) if upcoming else None
+            recent, targets, seen = [], [], set()
+            for row in db.execute('''SELECT job_id, version_id, title, url, checked_at, metadata, length(jd) AS has_jd
+                                     FROM career_job_versions ORDER BY checked_at DESC, rowid DESC LIMIT 40'''):
+                if row['job_id'] in seen:
                     continue
-                seen.add(row['url'])
+                seen.add(row['job_id'])
                 metadata = json.loads(row['metadata'])
                 freshness = job_freshness({**dict(row), **metadata})
+                if (row['has_jd'] and metadata.get('verification') != 'expired'
+                        and metadata.get('feedback') not in HIDE_FEEDBACK | {'reported_closed'}
+                        and (metadata.get('source_type') in ('demo', 'user_provided', 'user_edited')
+                             or metadata.get('dashboard_strategy'))):
+                    targets.append({'job_id': row['job_id'], 'jd_version_id': row['version_id'],
+                                    'title': row['title'], 'company': metadata.get('company'),
+                                    'checked_at': row['checked_at'], 'source_type': metadata.get('source_type'),
+                                    'freshness': freshness['state']})
+                if not row['url']:
+                    continue
                 if (freshness['state'] not in ('fresh', 'recheck', 'stale') or not metadata.get('dashboard_strategy')
                         or metadata.get('feedback') in HIDE_FEEDBACK):
                     continue
@@ -244,7 +261,7 @@ class CareerState:
                                'company': metadata.get('company'), 'strategy': metadata['dashboard_strategy'],
                                'freshness': freshness})
             recent.sort(key=lambda item: item['freshness']['state'] == 'stale')
-            return {'recent': recent[:10], 'stages': stages,
+            return {'recent': recent[:10], 'stages': stages, 'continue_jobs': targets[:3], 'interview': interview,
                     'saved': db.execute('SELECT count(*) FROM career_saved_jobs').fetchone()[0]}
 
     def verified_snapshots(self, limit=10):

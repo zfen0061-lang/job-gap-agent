@@ -15,6 +15,7 @@ from job_discovery import public_link
 from report_features import CandidateProfile, StrictModel
 
 from .career.discovery import load_career_job
+from .career.directory import directory
 from .career.public_search import BraveJobSearch
 from .career.diagnosis import diagnose
 from .career.diagnosis_history import DiagnosisHistory
@@ -193,6 +194,13 @@ def companies_page():
 @career.get('/api/career/companies')
 def company_directory():
     coverage = request.args.get('coverage')
+    if coverage == 'issuers':
+        from .career.finance import LEADS
+        return {'companies': [dict(id='issuer-' + code[:6], issuer=code, name=name, name_en='',
+                                   status='issuer', board='star' if code.endswith('.SH') else 'gem')
+                              for code, name in LEADS.items()]}
+    if coverage == 'all':
+        return {'companies': directory(local_jobs())}
     return {'companies': directory_companies(coverage == 'v3', latest=coverage == 'v31', reviewed=coverage == 'v32')}
 
 
@@ -250,8 +258,8 @@ def workbench_data():
     options = SearchOptions.model_validate(state.preferences() or {})
     settings = options.preferences.model_copy(update={'scoring_version': options.preferences.scoring_version or DEFAULT_SCORING})
     portrait = career_portrait(archive.confirmed_facts(), options.profile, settings)
-    companies = directory_companies(reviewed=True)
-    return {'stats': snapshot['stats'], 'degree': portrait['degree'],
+    companies = directory(local_jobs())
+    return {'stats': snapshot['stats'], 'pending_imports': archive.pending_imports(), 'degree': portrait['degree'],
             'graduation_year': portrait['graduation_year'],
             'majors': [row['name'] for row in portrait['majors']],
             'directions': [row['label'] for row in portrait['directions']],
@@ -549,6 +557,20 @@ def save_job_feedback(job_id):
 @career.get('/api/career/opportunities/favorites')
 def favorites():
     return {'results': local_jobs().saved_jobs()}
+
+
+@career.post('/api/career/opportunities/<job_id>/evidence')
+def current_evidence(job_id):
+    state = local_jobs()
+    version = RecheckJob.model_validate(request.get_json())
+    saved = state.job_version(job_id, version.jd_version_id)
+    if not saved or not saved.get('jd'):
+        raise ProfileNotFound('没有找到该版本的岗位描述。')
+    options = SearchOptions.model_validate(state.preferences() or {})
+    prefs = options.preferences.model_copy(update={'scoring_version': options.preferences.scoring_version or DEFAULT_SCORING})
+    card = analyze_job(Job(saved['title'], saved['jd'], saved.get('url'), 'user_provided'),
+                       repository().confirmed_facts(), profile=options.profile, preferences=prefs)
+    return {key: card[key] for key in ('matched', 'gaps', 'eligibility', 'dimensions', 'score', 'known_weight')}
 
 
 @career.post('/api/career/opportunities/<job_id>/favorite')

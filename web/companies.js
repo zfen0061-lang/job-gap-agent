@@ -17,7 +17,8 @@ const unverified = {
   inactive: "招聘入口已失效",
   rejected: "来源不实",
 };
-const fields = ["industry", "category", "market", "country_or_region", "grade", "status"];
+const prospects = new URLSearchParams(location.search).get("source") === "issuers";
+const fields = prospects ? ["board"] : ["industry", "category", "market", "country_or_region", "grade", "status", "size_band", "remote"];
 const perPage = 24;
 const $ = (id) => document.getElementById("company-" + id);
 const normalize = (text) => text.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
@@ -35,11 +36,73 @@ function capability(value) {
   return value === true ? "有公开依据" : value === false ? "不支持" : "待确认";
 }
 
+function research(company) {
+  const box = element("div", "", "research");
+  const button = element("button", "查年报 · " + company.issuer, "secondary");
+  const body = element("div", "");
+  body.setAttribute("role", "status");
+  box.append(button, body);
+  button.onclick = async () => {
+    button.disabled = true;
+    body.textContent = "正在向同花顺查询年报…";
+    try {
+      const response = await fetch("/api/career/companies/" + company.id + "/reports",
+        {method:"POST", headers:{"X-Profile-Request":"1"}});
+      const data = await response.json();
+      if (!response.ok) throw Error(data.error || "年报查询失败。");
+      if (data.setup) {
+        const link = element("a","获取同花顺 API Key ↗");
+        link.href = "https://fuyao.aicubes.cn/admin/";
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        body.replaceChildren(link,element("p","将密钥设为本机用户环境变量 HITHINK_FINANCE_API_KEY，重启求职助手。","muted"));
+        return;
+      }
+      if (!data.reports.length) throw Error("没有可用年报。");
+      const table = element("table","");
+      const header = element("tr","");
+      for (const field of ["年度","营业收入","研发费用","净利润"]) header.append(element("th",field));
+      table.append(header);
+      const format = n => n == null ? "未披露" : (n/1e8).toLocaleString("zh-CN",{maximumFractionDigits:3});
+      for (const row of data.reports) {
+        const tr = element("tr","");
+        tr.append(element("th",row.year));
+        for (const n of [row.operating_income,row.research_and_development_expenses,row.net_profit]) tr.append(element("td",format(n)));
+        table.append(tr);
+      }
+      body.replaceChildren(element("p","同花顺 · 合并年报 · 单位为亿元","muted"),table,
+        element("p","面试可以问问，这个团队今年重点投入的项目是什么？如何衡量项目成效？"));
+      button.hidden = true;
+    } catch (error) { body.textContent = error.message; }
+    finally { button.disabled = false; }
+  };
+  return box;
+}
+
 function companyCard(company) {
   const card = element("article", "", "panel company-card");
   const verified = company.status === "verified";
   const name = element("div", "", "company-name");
   name.append(element("h3", company.name));
+  if (company.status === "issuer") {
+    const link = element("a","在 BOSS 搜这家公司 ↗");
+    link.href = "https://www.zhipin.com/web/geek/job?query=" + encodeURIComponent(company.name);
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    card.append(name, element("p",(company.board === "gem" ? "创业板" : "科创板") + " · " + company.issuer,"muted"), link, research(company));
+    return card;
+  }
+  if (["yc", "local"].includes(company.status)) {
+    const yc = company.status === "yc";
+    const link = element("a", yc ? "查看 YC 岗位 ↗" : "打开 BOSS 原岗位 ↗");
+    link.href = company.link;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    card.append(name, element("p", yc ? [company.industry, company.country_or_region,
+      company.team_size && company.team_size + " 人", company.remote && "含远程"].filter(Boolean).join(" · ")
+      : "本机保存 · 在招状态以原岗位为准", "muted"), link);
+    return card;
+  }
   if (company.name_en && company.name_en !== company.name) {
     name.append(element("p", company.name_en, "muted"));
   }
@@ -78,15 +141,16 @@ function companyCard(company) {
   } else {
     card.append(element("p", company.verification_note || "招聘入口待核验", "muted"));
   }
+  if (company.issuer) card.append(research(company));
   return card;
 }
 
 function render() {
   const terms = $("query").value.trim().split(/\s+/).map(normalize).filter(Boolean);
   const filters = fields.map((field) => [field, $(field).value]);
-  const matches = companies.filter((company) => terms.every(
+  const matches = companies.filter((company) => (!$("listed").checked || company.issuer) && terms.every(
     (term) => company.searchNames.some((name) => name.includes(term)),
-  ) && filters.every(([field, value]) => !value || company[field] === value
+  ) && filters.every(([field, value]) => !value || String(company[field]) === value
     || (field === "status" && company.verification_status === value)));
   const start = perPage * page;
   const shown = matches.slice(start, start + perPage);
@@ -102,6 +166,8 @@ function render() {
 function updateFilters() {
   page = 0;
   const url = new URL(location.href);
+  if ($("listed").checked) url.searchParams.set("listed","1");
+  else url.searchParams.delete("listed");
   for (const field of ["query", ...fields]) {
     const value = $(field).value;
     if (value) url.searchParams.set(field, value);
@@ -115,13 +181,15 @@ async function loadCompanies() {
   $("retry").hidden = true;
   $("count").textContent = "正在读取企业目录…";
   try {
-    const response = await fetch("/api/career/companies?coverage=v32", {headers: {"X-Profile-Request": "1"}});
+    const response = await fetch("/api/career/companies?coverage=" + (prospects ? "issuers" : "all"), {headers: {"X-Profile-Request": "1"}});
     if (!response.ok) throw new Error("directory unavailable");
     const data = await response.json();
     companies = data.companies.map((company) => ({
-      ...company, searchNames: [company.name, company.name_en, company.id].map(normalize),
+      ...company, searchNames: [company.name, company.name_en, company.id, company.issuer || ""].map(normalize),
     }));
-    $("summary").textContent = `目录 ${companies.length} 家 · 官方入口已核验 ${companies.filter((row) => row.status === "verified").length} 家`;
+    const count = status => companies.filter(row => row.status === status).length;
+    $("summary").textContent = `共 ${companies.length} 家 · 官网已核验 ${count("verified")} · 待验证 ${count("pending")} · YC 线索 ${count("yc")} · 本机新增 ${count("local")}`;
+    if (prospects) $("summary").textContent = "巨潮资讯证券简称 · 共 " + companies.length + " 条企业线索 · 不代表正在招聘";
     for (const field of ["industry", "category", "country_or_region"]) {
       $(field).length = 1;
       const values = [...new Set(companies.map((company) => company[field]).filter(Boolean))];
@@ -129,6 +197,8 @@ async function loadCompanies() {
       for (const value of values) $(field).add(new Option(categories[value] || value, value));
     }
     const query = new URLSearchParams(location.search);
+    $("listed").checked = !prospects && query.get("listed") === "1";
+    $("extra").open = ["market","country_or_region","grade","status"].some(k=>query.has(k));
     for (const field of ["query", ...fields]) {
       if (query.has(field)) $(field).value = query.get(field);
     }
@@ -142,6 +212,7 @@ async function loadCompanies() {
 $("filters").addEventListener("submit", (event) => event.preventDefault());
 $("filters").addEventListener("reset", () => setTimeout(updateFilters, 0));
 $("query").addEventListener("input", updateFilters);
+$("listed").addEventListener("change", updateFilters);
 for (const field of fields) $(field).addEventListener("change", updateFilters);
 for (const [id, step] of [["previous", -1], ["next", 1]]) {
   $(id).addEventListener("click", () => {
@@ -151,4 +222,8 @@ for (const [id, step] of [["previous", -1], ["next", 1]]) {
   });
 }
 $("retry").addEventListener("click", loadCompanies);
+$(prospects ? "issuers" : "directory").setAttribute("aria-current","page");
+$("standard").hidden = prospects;
+$("boards").hidden = !prospects;
+if (prospects) $("guide").textContent = "先找国内目标公司，再到 BOSS 看岗位。请核对招聘主体与证券简称是否一致。";
 loadCompanies();

@@ -1,5 +1,6 @@
 import tempfile
 import unittest
+from datetime import datetime, timezone
 from pathlib import Path
 from unittest.mock import patch
 
@@ -104,7 +105,7 @@ class RecommendationStrategyTests(unittest.TestCase):
             path = Path(tmp)
             store = CareerState(path / 'career-opportunities.sqlite3')
             store.save_cards([{'title': 'SYNTHETIC demo', 'url': 'https://example.org/job/1', 'jd': 'public example',
-                'verification': 'verified', 'checked_at': '2026-11-30T12:00:00+08:00',
+                'verification': 'verified', 'checked_at': datetime.now(timezone.utc).isoformat(),
                 'application_strategy': {'key': 'match', 'risks': ['private evidence']}}])
             data = store.dashboard()
             self.assertEqual(data['recent'][0]['strategy'], 'match')

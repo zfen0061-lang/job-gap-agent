@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>投递助手 · Job Gap Agent</title>
+  <link rel="stylesheet" href="/assets/style.css">
+  <link rel="stylesheet" href="/assets/shell.css">
+  <link rel="stylesheet" href="/assets/apply.css">
+  <script defer src="/assets/shell.js"></script>
+  <script defer src="/assets/career-v1.js"></script>
+  <script defer src="/assets/apply.js"></script>
+</head>
+<body>
+<main>
+  <header><div><h1>投递助手</h1><p>先筛选，再核对。只有在海投助手确认后才会开始沟通。</p></div>
+    <a href="/career/activity">投递进度 →</a></header>
+  <div class="apply-grid">
+    <section class="panel plan">
+      <h2>我的投递方案</h2>
+      <p id="basis" class="muted">正在读取已确认的档案…</p>
+      <a href="/profile" id="edit-profile" hidden>完善职业档案 →</a>
+      <fieldset id="preferences" disabled>
+        <label>岗位关键词<textarea id="titles" rows="2" maxlength="300" placeholder="多个词用逗号分隔"></textarea></label>
+        <div class="pair">
+          <label>城市<input id="cities" maxlength="160" placeholder="不限"></label>
+          <label>最低月薪（元）<input id="salary" type="number" min="1" max="20000000" placeholder="不限"></label>
+        </div>
+        <details><summary>更多筛选</summary>
+          <label>岗位描述至少包含一项<input id="include" maxlength="300" placeholder="例如 Python、SQL"></label>
+          <label>排除标题或描述中的词<input id="exclude" maxlength="300" placeholder="例如 驻场、电话销售"></label>
+          <label>排除公司关键词<input id="block" maxlength="300"></label>
+          <label>招聘者活跃时间<select id="active"><option value="">不限</option><option value="today">今天</option><option value="3d">近三天</option><option value="week">本周</option><option value="month">本月</option></select></label>
+          <label><input id="hunter" type="checkbox"> 排除猎头</label>
+          <label><input id="outsource" type="checkbox"> 排除外包</label>
+        </details>
+        <label>统一打招呼语<textarea id="greeting" rows="4" maxlength="240"></textarea></label>
+        <p class="muted">公司和职位会按岗位替换。只导出筛选和话术。</p>
+        <button id="download" class="secondary" data-real-only>导出海投助手配置</button>
+      </fieldset>
+    </section>
+    <section class="panel queue">
+      <div class="line"><h2>岗位复核</h2><span id="connection">等待扫描</span></div>
+      <p id="status" role="status"></p>
+      <div id="setup">
+        <ol>
+          <li><strong>在海投助手点「读取方案」</strong><p>保留此页，在同一 Chrome 打开 BOSS 职位列表。</p></li>
+          <li><strong>扫描预览，点「交给 Agent」</strong><p>这里会显示匹配依据、技能缺口和重复记录。</p></li>
+          <li><strong>选好岗位，再回插件确认</strong><p>插件只会处理本次选中的岗位。</p></li>
+        </ol>
+        <div class="line" data-real-only><a id="boss" class="workspace-primary" target="_blank" rel="noopener noreferrer">去 BOSS 找岗位 ↗</a>
+          <button class="secondary" id="sample">试用示例</button></div>
+        <details data-real-only><summary>第一次连接或只有原版插件？</summary>
+          <p>联动版需在 Chrome 扩展程序页开启开发者模式，停用原版，加载解压后的 Job-Gap-AutoCast 文件夹。刷新 BOSS 和本页，本机地址需为 127.0.0.1:8767。两个版本的投递历史独立。</p>
+          <p>使用原版可导出左侧配置，在插件内导入。导入会覆盖筛选和话术，请先备份。原版不支持回传扫描结果。</p>
+        </details>
+      </div>
+      <div id="review" hidden>
+        <div class="line"><button id="pick">勾选推荐</button><button id="clear" class="secondary">清空选择</button><b id="count"></b></div>
+        <p class="muted" id="next"></p>
+        <div id="list"></div>
+        <button class="secondary" id="reset">返回连接步骤</button>
+      </div>
+      <details id="manual"><summary>粘贴其他平台的岗位</summary>
+        <form id="paste">
+          <label>职位<input name="title" required maxlength="160"></label>
+          <label>公司<input name="company" maxlength="120"></label>
+          <label>岗位描述<textarea name="jd" required rows="4" maxlength="12000"></textarea></label>
+          <button>分析岗位</button>
+        </form>
+      </details>
+    </section>
+  </div>
+</main>
+</body></html>

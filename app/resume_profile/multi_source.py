@@ -172,6 +172,18 @@ class MultiSourceProfile:
             ).lastrowid
             return self._draft_snapshot(connection, draft_id)
 
+    def pending_imports(self):
+        """Count unfinished imports without loading source documents into the dashboard."""
+        if not self.database.exists():
+            return 0
+        with self.connect() as connection:
+            if not table_exists(connection, 'profile_import_drafts'):
+                return 0
+            return connection.execute(
+                'SELECT count(*) FROM profile_import_drafts d WHERE result IS NULL AND EXISTS '
+                '(SELECT 1 FROM profile_draft_sources s WHERE s.draft_id=d.id)'
+            ).fetchone()[0]
+
     def list_drafts(self):
         if not self.database.exists():
             return []
